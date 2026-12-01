@@ -40,35 +40,35 @@ export const FG_BAND = v => v <= 25 ? "Extreme fear" : v < 45 ? "Fear" : v <= 55
 // ---------- the 8 archetypes ----------
 // dials: [key, label, min, max, step, default, unit]
 export const ARCH = {
-  graham: { name: "Graham", style: "Deep value", icon: "🔍", idea: "Buy things for less than they're worth, and keep a margin of safety.",
+  graham: { name: "Graham", style: "Deep value", approach: "Active", analysis: "Fundamental", icon: "🔍", idea: "Buy things for less than they're worth, and keep a margin of safety.",
     rules: ["Positive earnings only", "Companies or the bond fund only. No PrairieCoin, no gold"],
     dials: [["pe", "Max P/E when I buy", 10, 18, 1, 12, ""], ["cash", "Minimum cash after any trade", 10, 30, 5, 20, "%"], ["trim", "Sell half a position once it's up", 30, 60, 5, 50, "%"]],
     tags: ["opening", "value", "trim", "paycheck", "broke", "hold", "other"] },
-  buffett: { name: "Buffett", style: "Quality value", icon: "🏰", idea: "Wonderful companies at fair prices, held for years.",
+  buffett: { name: "Buffett", style: "Quality value", approach: "Active", analysis: "Fundamental", icon: "🏰", idea: "Wonderful companies at fair prices, held for years.",
     rules: ["Wide-moat companies or HX500 only", "Never sell a holding in a quarter its price fell", "Trades in Q0 don't count toward the yearly limit"],
     dials: [["trades", "Max trades per year", 2, 6, 1, 4, ""], ["pe", "Max P/E when I buy", 18, 30, 1, 25, ""], ["dip", "Buy more when a holding drops this far from its high", 15, 30, 5, 20, "%"]],
     tags: ["opening", "moat", "value", "dip", "paycheck", "hold", "other"] },
-  lynch: { name: "Lynch", style: "Growth at a reasonable price", icon: "🍔", idea: "Buy growing companies you understand, at a fair price.",
+  lynch: { name: "Lynch", style: "Growth at a reasonable price", approach: "Active", analysis: "Fundamental", icon: "🍔", idea: "Buy growing companies you understand, at a fair price.",
     rules: ["Positive earnings only", "Consumer-facing companies only: staples, restaurants, housing, conglomerate"],
     dials: [["peg", "Max PEG when I buy", 1.0, 1.5, 0.1, 1.5, ""], ["pos", "Max position size", 15, 35, 5, 30, "%"], ["sellpeg", "Sell when PEG rises above", 2.0, 3.0, 0.1, 2.5, ""]],
     tags: ["opening", "peg", "pegsell", "paycheck", "broke", "hold", "other"] },
-  fisher: { name: "Fisher", style: "Quality growth", icon: "🌱", idea: "Find outstanding growers and hold them for years.",
+  fisher: { name: "Fisher", style: "Quality growth", approach: "Active", analysis: "Fundamental", icon: "🌱", idea: "Find outstanding growers and hold them for years.",
     rules: ["Expected growth of 20% or more", "Positive earnings only", "Never sell because the price fell (selling is allowed if earnings turn negative)"],
     dials: [["hold", "Minimum holding period (quarters)", 4, 8, 1, 4, ""], ["maxh", "Max number of holdings", 3, 6, 1, 4, ""], ["pos", "Max position size", 20, 40, 5, 35, "%"]],
     tags: ["opening", "growth", "broke", "paycheck", "hold", "other"] },
-  templeton: { name: "Templeton", style: "Contrarian", icon: "🧭", idea: "Buy at maximum pessimism, when everyone else is scared.",
+  templeton: { name: "Templeton", style: "Contrarian", approach: "Active", analysis: "Fundamental", icon: "🧭", idea: "Buy at maximum pessimism, when everyone else is scared.",
     rules: ["Opening portfolio (Q0): cash and HX500 only", "After Q0, buy only what's down from its high by your Dial 1 amount, or anything when Fear and Greed is 25 or lower"],
     dials: [["drop", "Required drop from its high before I buy", 20, 40, 5, 25, "%"], ["cash", "Minimum cash while Fear and Greed is above 60", 20, 50, 5, 30, "%"], ["fg", "Trim when Fear and Greed reaches", 70, 85, 5, 75, ""]],
     tags: ["opening", "fear", "trim", "paycheck", "hold", "other"] },
-  bogle: { name: "Bogle", style: "Index investing", icon: "📈", idea: "Own the whole market, keep costs low, and don't tinker.",
+  bogle: { name: "Bogle", style: "Index investing", approach: "Passive", analysis: "No stock picking", icon: "📈", idea: "Own the whole market, keep costs low, and don't tinker.",
     rules: ["HX500 and HXBD only", "Trade only in Q0, paycheck quarters, scheduled rebalances, or when you drift past your band", "Invest every paycheck"],
     dials: [["stock", "Stock share (HX500)", 60, 90, 5, 80, "%"], ["reb", "Rebalance every (quarters)", 4, 8, 4, 4, ""], ["band", "Allowed drift before an early rebalance", 5, 15, 5, 10, "%"]],
     tags: ["opening", "rebalance", "paycheck", "hold", "other"] },
-  allweather: { name: "All Weather", style: "Balanced (Dalio-style)", icon: "🌦️", idea: "Balance across asset classes so no single economy can sink you.",
+  allweather: { name: "All Weather", style: "Balanced (Dalio-style)", approach: "Passive", analysis: "No stock picking", icon: "🌦️", idea: "Balance across asset classes so no single economy can sink you.",
     rules: ["Always hold HX500, HXBD and GOLD", "Allowed: HX500, HXBD, GOLD, OKRG and cash. No PrairieCoin", "Invest every paycheck"],
     dials: [["bond", "Bond share (HXBD)", 30, 50, 5, 40, "%"], ["gold", "Gold share", 10, 20, 5, 15, "%"], ["reb", "Rebalance every (quarters)", 4, 8, 4, 4, ""]],
     tags: ["opening", "rebalance", "paycheck", "hold", "other"] },
-  livermore: { name: "Livermore", style: "Momentum", icon: "🚀", idea: "Ride the winners and cut losers fast.",
+  livermore: { name: "Livermore", style: "Momentum", approach: "Active", analysis: "Technical", icon: "🚀", idea: "Ride the winners and cut losers fast.",
     rules: ["Buy only what's rising (Dial 1, over the last 6 months)", "Sell in the same quarter a stop loss is hit"],
     dials: [["up", "Buy only if up this much over 6 months", 10, 25, 5, 15, "%"], ["stop", "Trailing stop loss from the high since I bought", 8, 20, 1, 15, "%"], ["maxh", "Max number of holdings", 3, 6, 1, 4, ""]],
     tags: ["opening", "momentum", "stop", "paycheck", "hold", "other"] }
@@ -154,3 +154,14 @@ export const Q = [
     news: ["The market rises 5% and finishes above where it started three years ago.", "The Steelhead deal closes. Holders are paid $23.98 a share in cash.", "Prairie Rail reports record profits.", "Zephyr AI is removed from the stock exchange's main board. Final price: $4."],
     research: [], noise: [] }
 ];
+
+// Learning-target vocabulary for each investor's style (Unit 7.3 and technical vs. fundamental analysis)
+export const LABEL_HELP = {
+  Active: "Active: trades to try to beat the market",
+  Passive: "Passive: holds the market and tries to match it",
+  Fundamental: "Fundamental analysis: earnings, P/E, moats, growth",
+  Technical: "Technical analysis: price trends and momentum",
+  "No stock picking": "No stock picking: owns whole markets through funds"
+};
+// Inflation over the game: each quarter's CPI rate (annual) applied for one quarter, Q0 to Q11
+export const INFLATION_3YR = (() => { let f = 1; for (let q = 0; q < 12; q++) f *= 1 + MACRO.cpi[q] / 400; return (f - 1) * 100; })();

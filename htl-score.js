@@ -2,7 +2,7 @@
 // Pure functions shared by the server (htl-core.js), the iPads and the host screen.
 // A player's record: { arch, dials:{...}, log:[ {q, a, side:"buy"|"sell", amt (dollars for buy, shares for sell), why, note} ],
 //                      cards:{ "<q>:<kind>": {q, kind:"forced"|"paycheck", choice, why, note} }, seen:[q,...] }
-import { P, PRE, EPS, DIV, MACRO, A, ARCH, CONSUMER, ORDER, PAYCHECK, START_CASH, YEAR_OF, Q as SCRIPT, TAGS } from "./htl-data.js";
+import { P, PRE, EPS, DIV, MACRO, A, ARCH, CONSUMER, ORDER, PAYCHECK, START_CASH, YEAR_OF, Q as SCRIPT, TAGS, INFLATION_3YR } from "./htl-data.js";
 
 export const price = (k, q) => P[k][q];
 export const tradable = (k, q) => q >= 0 && q <= 11 && P[k][q] != null;
@@ -316,3 +316,30 @@ export function ghost() {
 }
 // Options a reason dropdown should offer this player
 export const tagsFor = arch => (ARCH[arch] ? ARCH[arch].tags : ["hold", "other"]).map(k => [k, TAGS[k]]);
+
+// ---------- holding period return and real return (Unit 7.1, 7.2) ----------
+// HPR = (ending value of investments - beginning value + dividends) / beginning value.
+// Beginning value = all money put in ($10,000 + paychecks). Dividends = dividends and interest received.
+export function hpr(ev) {
+  const div = ev.st.income, end = ev.value - div, beg = ev.contributed;
+  const h = (end - beg + div) / beg * 100, infl = INFLATION_3YR;
+  return { end, beg, div, hpr: h, infl, real: ((1 + h / 100) / (1 + infl / 100) - 1) * 100, realApprox: h - infl };
+}
+// ---------- up-or-down predictions (Unit 7.4) ----------
+// pred[q] is a call made in quarter q about the Hersey 500's move from Q(q) to Q(q+1).
+export const marketUp = q => price("HX500", q + 1) > price("HX500", q);
+export function predScore(pl, upto = 11) {
+  let n = 0, right = 0; const pred = pl.pred || {};
+  for (let q = 0; q <= Math.min(upto, 11); q++) if (pred[q]) { n++; if ((pred[q] === "up") === marketUp(q)) right++; }
+  return { n, right };
+}
+// The class's majority call each quarter, and how the class did overall
+export function classPreds(players, upto = 11) {
+  const rows = [];
+  for (let q = 0; q <= Math.min(upto, 11); q++) {
+    let up = 0, down = 0; players.forEach(p => { const v = (p.pred || {})[q]; if (v === "up") up++; else if (v === "down") down++; });
+    const call = up + down ? (up >= down ? "up" : "down") : null, act = marketUp(q) ? "up" : "down";
+    rows.push({ q, up, down, call, act, right: call ? call === act : null });
+  }
+  return rows;
+}

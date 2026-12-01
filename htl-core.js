@@ -22,7 +22,7 @@ async function loadState(kv, code) {
   if (!s) fail("no_game", "That game code doesn't exist or has ended."); return s;
 }
 const isHost = (s, hostKey) => !!hostKey && hostKey === s.hostKey;
-const pub = (id, p, full) => ({ gid: id, name: p.name, arch: p.arch || null, ...(full ? { pin: p.pin, dials: p.dials || {}, never: p.never || "", evenIf: p.evenIf || "", sign: p.sign || "", log: p.log || [], cards: p.cards || {}, seen: p.seen || [], done: p.done || [], reflect: p.reflect || null } : {}) });
+const pub = (id, p, full) => ({ gid: id, name: p.name, arch: p.arch || null, ...(full ? { pin: p.pin, dials: p.dials || {}, never: p.never || "", evenIf: p.evenIf || "", sign: p.sign || "", log: p.log || [], cards: p.cards || {}, seen: p.seen || [], done: p.done || [], reflect: p.reflect || null, pred: p.pred || {} } : {}) });
 
 export async function createGame(kv) {
   let code;
@@ -129,6 +129,14 @@ export async function card(kv, { code, gid, key, q, kind, choice, why, note }) {
   p.cards = { ...(p.cards || {}), [s.q + ":" + kind]: { q: s.q, kind, choice, why, note: clean(note, 140), asset, t: Date.now() } };
   await savePlayer(kv, code, gid, p); return { ok: true, me: pub(gid, p, true) };
 }
+// Up-or-down call on the Hersey 500 for next quarter. Open during the news and the trading window of quarter q (Q0 to Q11).
+export async function predict(kv, { code, gid, key, q, call: c }) {
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  if (!(s.phase === "news" || s.phase === "trade") || +q !== s.q || s.q > 11) fail("closed", "Predictions for this quarter are closed.");
+  if (c !== "up" && c !== "down") fail("bad_pick", "Pick up or down.");
+  p.pred = { ...(p.pred || {}), [s.q]: c };
+  await savePlayer(kv, code, gid, p); return { ok: true, me: pub(gid, p, true) };
+}
 // Research opened: saved quietly (no version bump, so the class doesn't refetch)
 export async function seen(kv, { code, gid, key, q }) {
   const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
@@ -174,6 +182,7 @@ export async function dispatch(kv, action, p) {
   if (action === "undo") return undo(kv, p);
   if (action === "card") return card(kv, p);
   if (action === "seen") return seen(kv, p);
+  if (action === "predict") return predict(kv, p);
   if (action === "done") return done(kv, p);
   if (action === "reflect") return reflect(kv, p);
   if (action === "host") return hostOp(kv, p);

@@ -1,6 +1,6 @@
 // Hold the Line: student (iPad) screen. One student per iPad.
 import { call, $, $$, store } from "./htl-client.js";
-import { D, S, CSS, esc, money, pct, cls, chg, shares, gauge, spark, statList, pledgeCard, macroGrid, feed, BADGES } from "./htl-view.js";
+import { D, S, CSS, esc, money, pct, cls, chg, shares, gauge, spark, statList, pledgeCard, macroGrid, feed, BADGES, styleTags } from "./htl-view.js";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${CSS}</style>`);
 const SK = "htl_play";
@@ -107,7 +107,7 @@ function renderPledge(msg = "") {
     $("#view").innerHTML = `<div class="label">Step 1 of 2 · Pick the investor you'll follow</div>
       <h2 style="font-size:30px;color:var(--brown);margin-bottom:6px">Whose strategy will you pledge to?</h2>
       <p style="font-size:17px;margin:0 0 12px">You'll be graded on how faithfully you follow it, <b>not</b> on how much money you make.</p>
-      <div class="htl-arch">${D.ARCH_ORDER.map(k => { const x = D.ARCH[k]; return `<button data-a="${k}"><span class="ic">${x.icon}</span><span class="an">${esc(x.name)}</span><span class="st">${esc(x.style)}</span><span style="font-size:16px">${esc(x.idea)}</span><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul></button>`; }).join("")}</div>
+      <div class="htl-arch">${D.ARCH_ORDER.map(k => { const x = D.ARCH[k]; return `<button data-a="${k}"><span class="ic">${x.icon}</span><span class="an">${esc(x.name)}</span><span class="st">${esc(x.style)}</span>${styleTags(x)}<span style="font-size:16px">${esc(x.idea)}</span><ul>${x.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul></button>`; }).join("")}</div>
       ${P().arch ? `<div class="actions"><button class="btn ghost" id="keep">Keep my current pledge</button></div>` : ""}`;
     $$("[data-a]").forEach(b => b.onclick = () => { p.arch = b.dataset.a; p.dials = {}; for (const [k, , , , , def] of D.ARCH[p.arch].dials) p.dials[k] = def; renderPledge(); window.scrollTo(0, 0); });
     if ($("#keep")) $("#keep").onclick = () => { ui.pledge = null; render(); };
@@ -115,7 +115,7 @@ function renderPledge(msg = "") {
   }
   $("#view").innerHTML = `<div class="center" style="max-width:720px">
     <div class="label">Step 2 of 2 · Set your dials and sign</div>
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-size:30px;color:var(--brown)">${a.icon} ${esc(a.name)}</h2><button class="btn ghost sm" id="back">Pick a different investor</button></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="font-size:30px;color:var(--brown)">${a.icon} ${esc(a.name)}</h2><button class="btn ghost sm" id="back">Pick a different investor</button></div>${styleTags(a)}
       <div style="font-size:17px">${esc(a.idea)}</div>
       <div class="htl-sec">Locked rules</div><ul style="margin:0 0 0 18px;font-size:16px">${a.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
       <div class="htl-sec">Your dials</div>
@@ -137,13 +137,34 @@ function renderPledge(msg = "") {
   };
 }
 
+/* ---------- up-or-down call (Unit 7.4) ---------- */
+function lastCall() {
+  const qq = q(); if (qq < 1) return "";
+  const mine = (P().pred || {})[qq - 1], up = S.marketUp(qq - 1), c = chg("HX500", qq);
+  return `<div class="small" style="font-size:16px;margin-bottom:4px">Last quarter the Hersey 500 went <b class="${up ? "pos" : "neg"}">${up ? "UP" : "DOWN"} ${pct(c)}</b>. ${mine ? (((mine === "up") === up) ? "You called it ✓" : `You said ${mine.toUpperCase()} ✗`) : "You didn't make a call."}</div>`;
+}
+function predBox(compact) {
+  const qq = q(); if (qq > 11) return "";
+  const mine = (P().pred || {})[qq];
+  if (compact && mine) return `<div class="small" style="margin:-4px 0 10px">Your call for next quarter: <b class="${mine === "up" ? "pos" : "neg"}">${mine.toUpperCase()}</b> <button class="link" id="predChg">Change</button></div>`;
+  return `<div class="card" style="margin-bottom:12px"><div class="label">Make your call · not graded</div>${lastCall()}
+    <div style="font-size:20px;font-weight:700">Will the Hersey 500 go up or down by ${qq === 11 ? "the Final Bell" : "next quarter"}?</div>
+    <div class="htl-pred"><button data-pred="up" class="up ${mine === "up" ? "on" : ""}">▲ Up</button><button data-pred="down" class="down ${mine === "down" ? "on" : ""}">▼ Down</button></div></div>`;
+}
+function wirePred(redraw) {
+  $$("[data-pred]").forEach(b => b.onclick = async () => { try { await act("predict", { q: q(), call: b.dataset.pred }); redraw(); } catch (e) { alert(e.message); } });
+  if ($("#predChg")) $("#predChg").onclick = () => { ui.predOpen = true; redraw(); };
+}
+
 /* ---------- news (eyes on the board) ---------- */
 function renderNews() {
   const sc = D.Q[q()];
   $("#view").innerHTML = topStrip() + `<div class="lockedcard" style="margin-bottom:12px"><div class="label">Breaking news</div><h2>Eyes on the board 📺</h2>
     <div style="font-size:17px;color:#E6E6E6;margin-top:4px">Trading opens when your teacher is done reading the news.</div></div>
+    ${predBox(false)}
     <div class="card"><ol class="htl-news">${sc.news.map((n, i) => `<li><b>${i + 1}</b><span>${esc(n)}</span></li>`).join("")}</ol></div>
     <div style="margin-top:12px">${pledgeCard(P(), { small: true })}</div><div class="status" id="conn">${esc(conn)}</div>`;
+  wirePred(renderNews);
 }
 
 /* ---------- trading ---------- */
@@ -174,8 +195,10 @@ function renderTrade() {
   else if (ui.tab === "feed") body = `<div class="card"><div class="label">Headlines</div><ol class="htl-news">${sc.news.map((n, i) => `<li><b>${i + 1}</b><span>${esc(n)}</span></li>`).join("")}</ol></div>
       <div class="card" style="margin-top:10px"><div class="label">Social feed and group chat</div>${feed(q())}<div class="small" style="margin-top:6px">Not everything you read here is true.</div></div>`;
   else body = pledgeCard(P());
-  $("#view").innerHTML = topStrip() + alerts() + `<div class="htl-tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${ui.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>` + body +
+  const pb = predBox(!ui.predOpen && !!(P().pred || {})[q()]); ui.predOpen = false;
+  $("#view").innerHTML = topStrip() + pb + alerts() + `<div class="htl-tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${ui.tab === k ? "on" : ""}">${l}</button>`).join("")}</div>` + body +
     `<div class="actions" style="justify-content:stretch;margin-top:16px"><button class="btn big ${doneNow ? "dk" : ""}" id="doneBtn" style="width:100%">${doneNow ? "✓ Done for this quarter (tap to keep trading)" : "I'm done for this quarter"}</button></div><div class="status" id="conn">${esc(conn)}</div>`;
+  wirePred(renderTrade);
   $$("[data-tab]").forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; if (ui.tab === "research" && !seen) act("seen", { q: q() }).then(() => { const pl = P(); pl.seen = [...(pl.seen || []), q()]; }).catch(() => {}); renderTrade(); });
   $$("[data-k]").forEach(b => b.onclick = () => openTrade(b.dataset.k));
   $$("[data-card]").forEach(b => b.onclick = () => openCard(b.dataset.card));
@@ -282,6 +305,8 @@ function renderFinal() {
     <div class="card dark"><div class="label">Discipline Score</div><div class="big" style="color:#fff">${(ev.disc * 100).toFixed(0)}%</div><div class="small">${ev.good} of ${ev.decisions} decisions followed your ${esc(a.name)} pledge · <b style="color:#fff">${ev.points.disc} / 70 points</b></div></div>
     <div class="card"><div class="label">Trade Journal</div><div class="big">${(ev.journal * 100).toFixed(0)}%</div><div class="small">${ev.tagGood} of ${ev.tagged} reasons matched the facts · <b>${ev.points.journal} / 20 points</b></div></div>
     <div class="card"><div class="label">Final portfolio (not graded)</div><div class="big">${money(ev.value)}</div><div class="small">${pct(r)} on ${money(ev.contributed)} put in. The Ghost (undisciplined) ended with ${money(gh.value)}.</div></div></div>
+  ${hprCard(ev)}
+  ${predCard()}
   <div class="card" style="margin-top:12px"><div class="label">Badges</div><div class="htl-badges">${BADGES.map(([b, x]) => `<span class="htl-badge ${ev.badges.includes(b) ? "" : "off"}" title="${esc(x)}">${esc(b)}</span>`).join("")}</div></div>
   <div class="card" style="margin-top:12px"><div class="label">Where you broke your pledge</div>${bad.length ? `<ul class="htl-viol">${bad.map(i => `<li><b>Q${i.q}:</b> ${esc(i.what.replace(/^Required: .*/, "Required action"))}: ${esc(i.issues.join("; "))}</li>`).join("")}</ul>` : `<div style="font-size:18px">Nowhere. You held the line. 🛡️</div>`}
     ${badTags.length ? `<div class="label" style="margin-top:12px">Journal reasons that didn't match the facts</div><ul class="htl-viol">${badTags.map(i => `<li><b>Q${i.q}:</b> ${esc(i.what)} · you wrote "${esc(D.TAGS[i.why] || "no reason")}"</li>`).join("")}</ul>` : ""}</div>
@@ -298,6 +323,23 @@ function renderFinal() {
     try { await act("reflect", { tempted: $("#r1").value, did: $("#r2").value, held: $("#r3").value }); renderFinal(); }
     catch (e) { $("#rMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; $("#rGo").disabled = false; }
   };
+}
+
+function hprCard(ev) {
+  const h = S.hpr(ev);
+  return `<div class="card" style="margin-top:12px"><div class="label">Your holding period return (7.1) and real return (7.2)</div>
+    <div class="htl-formula">HPR = (Ending value − Beginning value + Dividends) ÷ Beginning value<br>
+      = (${money(h.end)} − ${money(h.beg)} + ${money(h.div)}) ÷ ${money(h.beg)} = <b>${pct(h.hpr)}</b></div>
+    <div class="small" style="font-size:15px">Beginning value = the $10,000 you started with plus your two $1,000 paychecks. Dividends = the dividends and interest your portfolio earned (${money(h.div)}).</div>
+    <div class="htl-formula" style="margin-top:8px">Prices rose <b>${h.infl.toFixed(1)}%</b> over the 3 years (inflation)<br>
+      Real return ≈ ${pct(h.hpr)} − ${h.infl.toFixed(1)}% = <b class="${cls(h.realApprox)}">${pct(h.realApprox)}</b> <span class="small">(exact: ${pct(h.real)})</span></div>
+    <div style="font-size:16px">${h.real >= 0 ? "Your money grew faster than prices. You can buy more with it than when you started." : "Your money grew slower than prices. Even if it says more dollars, it buys less than when you started."}</div></div>`;
+}
+function predCard() {
+  const ps = S.predScore(P(), 11), always = [...Array(12).keys()].filter(x => S.marketUp(x)).length;
+  return `<div class="card" style="margin-top:12px"><div class="label">Your market calls (7.4: efficient market hypothesis)</div>
+    <div style="font-size:18px">You called the Hersey 500 right <b>${ps.right} of ${ps.n}</b> times${ps.n ? ` (${Math.round(ps.right / ps.n * 100)}%)` : ""}.</div>
+    <div class="small" style="font-size:15px;margin-top:4px">A coin flip gets about 6 of 12. Saying "up" every single time got ${always} of 12, because markets tend to rise over time. Could anyone see the crash coming?</div></div>`;
 }
 
 /* ---------- boot ---------- */

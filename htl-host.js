@@ -1,7 +1,7 @@
 // Hold the Line: host (projector) screen.
 import { call, $, $$, store } from "./htl-client.js";
 import { qrSVG } from "./qr.js";
-import { D, S, CSS, esc, money, pct, cls, chg, gauge, spark, macroGrid, feed, boards, BADGES } from "./htl-view.js";
+import { D, S, CSS, esc, money, pct, cls, chg, gauge, spark, macroGrid, feed, boards, BADGES, styleTags } from "./htl-view.js";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${CSS}</style>`);
 const SKEY = "htl_host";
@@ -132,6 +132,7 @@ function renderNews() {
       ${yearEnd ? `<div class="card"><div class="label">Year ${q / 4} standings</div>${boardPair(q)}</div>` : ""}
     </div>
     <div class="grid" style="align-content:start">
+      <div class="card"><div class="label">Class call · up or down by ${q === 11 ? "the Final Bell" : "Q" + (q + 1)}?</div><div id="predBox">${predHost(q)}</div></div>
       <div class="card"><div class="label">Fear and Greed</div>${gauge(D.MACRO.fg[q], ui.lastFg)}</div>
       <div class="card"><div class="label">The market · Hersey 500</div><div style="font-family:Oswald,Arial;font-size:40px;color:var(--brown);line-height:1">${money(S.price("HX500", q), true)} ${hx != null ? `<span class="${cls(hx)}" style="font-size:28px">${pct(hx)}</span>` : ""}</div>${spark("HX500", q, { w: 400, h: 120, big: true })}</div>
       <div class="card"><div class="label">Open trading</div>
@@ -145,7 +146,15 @@ function renderNews() {
   $$("[data-s]").forEach(b => b.onclick = () => { secsPick = +b.dataset.s; $$("[data-s]").forEach(x => x.classList.toggle("on", x === b)); });
   $("#openBtn").onclick = () => { speechSynthesis && speechSynthesis.cancel(); op("trade", { secs: secsPick }); };
 }
-function updateNews() { const el = $("#pledgeNote"); if (el) el.textContent = G.count - G.pledged ? `${G.count - G.pledged} student(s) still pledging.` : ""; }
+function predHost(q) {
+  const pl = G.players.filter(p => p.arch);
+  const up = pl.filter(p => (p.pred || {})[q] === "up").length, down = pl.filter(p => (p.pred || {})[q] === "down").length, none = pl.length - up - down;
+  let last = "";
+  if (q > 0) { const r = S.classPreds(G.players, q - 1).at(-1), c = chg("HX500", q); last = `<div style="font-size:17px;margin-top:6px">Last quarter the class said <b>${r.call ? r.call.toUpperCase() : "nothing"}</b>${r.call ? ` (${r.up} up, ${r.down} down)` : ""}. The market went <b class="${r.act === "up" ? "pos" : "neg"}">${r.act.toUpperCase()} ${pct(c)}</b>. ${r.right == null ? "" : r.right ? "✓ Class called it" : "✗ Class missed"}</div>`; }
+  const w = n => pl.length ? n / pl.length * 100 : 0;
+  return `<div class="htl-pbar">${up ? `<div class="u" style="flex:${w(up)}">▲ ${up}</div>` : ""}${down ? `<div class="d" style="flex:${w(down)}">▼ ${down}</div>` : ""}${none ? `<div class="n" style="flex:${w(none)}">${none} thinking</div>` : ""}${pl.length ? "" : `<div class="n" style="flex:1">No votes yet</div>`}</div>${last}`;
+}
+function updateNews() { const pb = $("#predBox"); if (pb) pb.innerHTML = predHost(G.q); const el = $("#pledgeNote"); if (el) el.textContent = G.count - G.pledged ? `${G.count - G.pledged} student(s) still pledging.` : ""; }
 
 /* ---------- trading ---------- */
 function left() { return G.opened ? Math.max(0, Math.round((G.opened + G.secs * 1000 - Date.now()) / 1000)) : 0; }
@@ -208,21 +217,29 @@ function grades() {
 }
 function renderFinal() {
   const sc = D.Q[12], rows = grades();
-  const tabs = [["returns", "Returns"], ["discipline", "Discipline"], ["arch", "Archetypes"], ["badges", "Badges"], ["grades", "Gradebook"]];
+  const tabs = [["returns", "Returns"], ["discipline", "Discipline"], ["arch", "Archetypes"], ["calls", "Predictions"], ["badges", "Badges"], ["grades", "Gradebook"]];
   let body = "";
   if (ui.ftab === "returns" || ui.ftab === "discipline") body = board(ui.ftab, 12, "final");
   else if (ui.ftab === "arch") {
     const by = {}; rows.forEach(r => { (by[r.p.arch] = by[r.p.arch] || []).push(r); });
     const gh = S.ghost();
-    body = `<table class="lb"><tr><th>Investor</th><th class="r">Students</th><th class="r">Avg. return</th><th class="r">Avg. discipline</th></tr>${D.ARCH_ORDER.filter(k => by[k]).map(k => { const L = by[k], ar = L.reduce((s, r) => s + r.ret, 0) / L.length, ad = L.reduce((s, r) => s + r.ev.disc, 0) / L.length * 100; return [k, ar, ad, L.length]; }).sort((a, b) => b[1] - a[1]).map(([k, ar, ad, n]) => `<tr><td class="nm">${D.ARCH[k].icon} ${esc(D.ARCH[k].name)} <span class="small">${esc(D.ARCH[k].style)}</span></td><td class="r">${n}</td><td class="r ${cls(ar)}">${pct(ar)}</td><td class="r"><b>${ad.toFixed(0)}%</b></td></tr>`).join("")}
+    body = `<table class="lb"><tr><th>Investor</th><th class="r">Students</th><th class="r">Avg. return</th><th class="r">Avg. discipline</th></tr>${D.ARCH_ORDER.filter(k => by[k]).map(k => { const L = by[k], ar = L.reduce((s, r) => s + r.ret, 0) / L.length, ad = L.reduce((s, r) => s + r.ev.disc, 0) / L.length * 100; return [k, ar, ad, L.length]; }).sort((a, b) => b[1] - a[1]).map(([k, ar, ad, n]) => `<tr><td class="nm">${D.ARCH[k].icon} ${esc(D.ARCH[k].name)} <span class="small">${esc(D.ARCH[k].approach)} · ${esc(D.ARCH[k].analysis)}</span></td><td class="r">${n}</td><td class="r ${cls(ar)}">${pct(ar)}</td><td class="r"><b>${ad.toFixed(0)}%</b></td></tr>`).join("")}
       <tr class="ghost"><td class="nm">👻 The Ghost <span class="small">chased ZYPH, sold at the bottom</span></td><td class="r">1</td><td class="r neg">${pct((gh.value / 12000 - 1) * 100)}</td><td class="r">0%</td></tr></table>
       <div class="lessonbox" style="background:#FBF1F2;border-left:6px solid var(--orange);border-radius:0 10px 10px 0;padding:10px 14px;font-size:19px;margin-top:12px">This market rewarded some styles more than others. A different 3 years (a steady bull market, say) would crown a different winner. The question for every student: <b>did your strategy fail, or did you fail your strategy?</b></div>`;
+  } else if (ui.ftab === "calls") {
+    const cp = S.classPreds(G.players, 11), right = cp.filter(r => r.right).length, made = cp.filter(r => r.call).length, always = cp.filter(r => r.act === "up").length;
+    const studs = rows.map(r => ({ nm: r.p.name, ...S.predScore(r.p, 11) })).filter(x => x.n);
+    const avg = studs.length ? studs.reduce((a, x) => a + x.right / x.n, 0) / studs.length * 12 : 0, best = studs.slice().sort((a, b) => b.right / b.n - a.right / a.n)[0];
+    body = `<div class="grid" style="grid-template-columns:repeat(4,1fr);text-align:center">${[["Class majority", `${right} / ${made}`], ["Average student", `${avg.toFixed(1)} / 12`], ["Always say up", `${always} / 12`], ["Coin flip", "about 6 / 12"]].map(([k, v]) => `<div class="card" style="padding:10px"><div class="label">${k}</div><div style="font-family:Oswald,Arial;font-size:34px;color:var(--brown)">${v}</div></div>`).join("")}</div>
+      <table class="lb" style="margin-top:10px"><tr><th>Call made in</th><th class="r">Up</th><th class="r">Down</th><th>Class said</th><th>Market did</th><th></th></tr>${cp.map(r => `<tr><td class="nm">${D.QLABEL(r.q)}</td><td class="r">${r.up}</td><td class="r">${r.down}</td><td>${r.call ? r.call.toUpperCase() : ""}</td><td class="${r.act === "up" ? "pos" : "neg"}"><b>${r.act.toUpperCase()}</b> ${pct(chg("HX500", r.q + 1))}</td><td>${r.right == null ? "" : r.right ? "✓" : "✗"}</td></tr>`).join("")}</table>
+      ${best ? `<div class="small" style="margin-top:6px">Best caller: ${esc(best.nm)} (${best.right} of ${best.n}).</div>` : ""}
+      <div style="background:#FBF1F2;border-left:6px solid var(--orange);border-radius:0 10px 10px 0;padding:10px 14px;font-size:19px;margin-top:12px">The efficient market hypothesis says prices already reflect what everyone knows, so the next move is close to a random walk. Did the class beat "always say up"? Did anyone call the crash before it happened?</div>`;
   } else if (ui.ftab === "badges") {
     body = `<table class="lb"><tr><th>Badge</th><th>Earned by</th><th class="r">Students</th></tr>${BADGES.map(([b, x]) => { const who = rows.filter(r => r.ev.badges.includes(b)); return `<tr><td class="nm">${esc(b)}</td><td style="font-size:15px">${esc(x)}<div class="small">${who.map(r => esc(r.p.name)).join(", ")}</div></td><td class="r"><b>${who.length}</b></td></tr>`; }).join("")}</table>`;
   } else {
     body = `<div class="actions" style="justify-content:flex-start;margin-top:0"><button class="btn dk" id="csv">Download CSV</button></div>
-      <table class="lb" style="font-size:15px"><tr><th>Student</th><th>Investor</th><th class="r">Discipline /70</th><th class="r">Journal /20</th><th class="r">Bonus</th><th class="r">Subtotal /90</th><th>Reflection (/10)</th><th class="r">Final value</th></tr>
-      ${rows.sort((a, b) => a.p.name.localeCompare(b.p.name)).map(r => `<tr><td class="nm">${esc(r.p.name)}</td><td>${D.ARCH[r.p.arch].icon} ${esc(D.ARCH[r.p.arch].name)}</td><td class="r">${r.ev.points.disc}</td><td class="r">${r.ev.points.journal}</td><td class="r">${r.bonus ? "+3" : ""}</td><td class="r"><b>${(r.ev.points.disc + r.ev.points.journal + r.bonus).toFixed(1)}</b></td><td style="font-size:14px">${r.p.reflect ? `<details><summary>Read</summary><p><b>Tempted:</b> ${esc(r.p.reflect.tempted)}</p><p><b>Did:</b> ${esc(r.p.reflect.did)}</p><p><b>Held:</b> ${esc(r.p.reflect.held)}</p></details>` : `<span class="small">Not yet</span>`}</td><td class="r num">${money(r.ev.value)}</td></tr>`).join("")}</table>`;
+      <table class="lb" style="font-size:15px"><tr><th>Student</th><th>Investor</th><th class="r">Discipline /70</th><th class="r">Journal /20</th><th class="r">Bonus</th><th class="r">Subtotal /90</th><th>Reflection (/10)</th><th class="r">Final value</th><th class="r">HPR</th><th class="r">Real return</th></tr>
+      ${rows.sort((a, b) => a.p.name.localeCompare(b.p.name)).map(r => `<tr><td class="nm">${esc(r.p.name)}</td><td>${D.ARCH[r.p.arch].icon} ${esc(D.ARCH[r.p.arch].name)}</td><td class="r">${r.ev.points.disc}</td><td class="r">${r.ev.points.journal}</td><td class="r">${r.bonus ? "+3" : ""}</td><td class="r"><b>${(r.ev.points.disc + r.ev.points.journal + r.bonus).toFixed(1)}</b></td><td style="font-size:14px">${r.p.reflect ? `<details><summary>Read</summary><p><b>Tempted:</b> ${esc(r.p.reflect.tempted)}</p><p><b>Did:</b> ${esc(r.p.reflect.did)}</p><p><b>Held:</b> ${esc(r.p.reflect.held)}</p></details>` : `<span class="small">Not yet</span>`}</td><td class="r num">${money(r.ev.value)}</td><td class="r">${pct(S.hpr(r.ev).hpr)}</td><td class="r">${pct(S.hpr(r.ev).realApprox)}</td></tr>`).join("")}</table>`;
   }
   $("#view").innerHTML = `<div class="topbar"><div class="yr"><div class="sub">Three years later</div><h2>Final Bell</h2></div><div style="display:flex;gap:8px"><button class="btn ghost" id="readBtn">🔊 Read aloud</button></div></div>
     <div class="board"><div class="grid" style="align-content:start">
@@ -240,8 +257,8 @@ function renderFinal() {
 }
 function downloadCSV(rows) {
   const q = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
-  const head = ["Student", "Investor", "Dials", "Pledge sentence", "Final value", "Return %", "Discipline %", "Discipline points (70)", "Journal %", "Journal points (20)", "Bonus", "Subtotal (90)", "Violations", "Badges", "Most tempted", "What I did", "Did it hold"];
-  const lines = rows.map(r => { const a = D.ARCH[r.p.arch], d = r.ev.dials; return [r.p.name, a.name, a.dials.map(([k, l, , , , , u]) => `${l}: ${d[k]}${u}`).join("; "), `I will never ${r.p.never} even if ${r.p.evenIf}`, r.ev.value.toFixed(2), r.ret.toFixed(1), (r.ev.disc * 100).toFixed(0), r.ev.points.disc, (r.ev.journal * 100).toFixed(0), r.ev.points.journal, r.bonus, (r.ev.points.disc + r.ev.points.journal + r.bonus).toFixed(1), r.ev.items.filter(i => !i.ok).map(i => `Q${i.q}: ${i.issues.join("; ")}`).join(" | "), r.ev.badges.join(", "), r.p.reflect ? r.p.reflect.tempted : "", r.p.reflect ? r.p.reflect.did : "", r.p.reflect ? r.p.reflect.held : ""].map(q).join(","); });
+  const head = ["Student", "Investor", "Dials", "Pledge sentence", "Final value", "HPR %", "Real return % (HPR minus inflation)", "Calls right", "Calls made", "Discipline %", "Discipline points (70)", "Journal %", "Journal points (20)", "Bonus", "Subtotal (90)", "Violations", "Badges", "Most tempted", "What I did", "Did it hold"];
+  const lines = rows.map(r => { const a = D.ARCH[r.p.arch], d = r.ev.dials; return [r.p.name, a.name, a.dials.map(([k, l, , , , , u]) => `${l}: ${d[k]}${u}`).join("; "), `I will never ${r.p.never} even if ${r.p.evenIf}`, r.ev.value.toFixed(2), S.hpr(r.ev).hpr.toFixed(1), S.hpr(r.ev).realApprox.toFixed(1), S.predScore(r.p).right, S.predScore(r.p).n, (r.ev.disc * 100).toFixed(0), r.ev.points.disc, (r.ev.journal * 100).toFixed(0), r.ev.points.journal, r.bonus, (r.ev.points.disc + r.ev.points.journal + r.bonus).toFixed(1), r.ev.items.filter(i => !i.ok).map(i => `Q${i.q}: ${i.issues.join("; ")}`).join(" | "), r.ev.badges.join(", "), r.p.reflect ? r.p.reflect.tempted : "", r.p.reflect ? r.p.reflect.did : "", r.p.reflect ? r.p.reflect.held : ""].map(q).join(","); });
   const blob = new Blob([[head.map(q).join(","), ...lines].join("\n")], { type: "text/csv" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `hold-the-line-${sess.code}.csv`; a.click();
 }

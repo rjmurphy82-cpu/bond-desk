@@ -127,6 +127,17 @@ export const CSS = `
 .htl-badge{background:var(--orange);color:#fff;font-family:Oswald,Arial,sans-serif;text-transform:uppercase;border-radius:16px;padding:4px 12px;font-size:15px}
 .htl-badge.off{background:var(--sand);color:var(--muted)}
 textarea.htl-note{min-height:70px}
+.htl-tags{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0}
+.htl-tags span{font-family:Oswald,Arial,sans-serif;text-transform:uppercase;font-size:13px;letter-spacing:.03em;border:1.5px solid var(--brown);color:var(--brown);border-radius:12px;padding:1px 9px}
+.htl-tags.dk span{border-color:#CFCFCF;color:#fff}
+.htl-pred{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.htl-pred button{font-family:Oswald,Arial,sans-serif;font-size:30px;padding:16px;border-radius:12px;border:3px solid var(--rule);background:var(--card);color:var(--brown)}
+.htl-pred button.on.up{background:#2E7D4F;border-color:#2E7D4F;color:#fff}
+.htl-pred button.on.down{background:#B3261E;border-color:#B3261E;color:#fff}
+.htl-pbar{display:flex;height:46px;border-radius:10px;overflow:hidden;font-family:Oswald,Arial,sans-serif;font-size:22px;color:#fff;margin:8px 0}
+.htl-pbar div{display:flex;align-items:center;justify-content:center;min-width:0;transition:flex .4s}
+.htl-pbar .u{background:#2E7D4F}.htl-pbar .d{background:#B3261E}.htl-pbar .n{background:var(--sand);color:var(--muted);font-size:16px}
+.htl-formula{font-family:Consolas,monospace;font-size:16px;background:var(--sand);border-radius:8px;padding:8px 12px;margin:6px 0;line-height:1.5}
 `;
 export const BADGES = [
   ["Perfect Pledge", "100% Discipline Score"], ["Diamond Hands", "Sold nothing in Q7 and Q8 (not for Livermore)"], ["Spotted the Fraud", "Never bought ZYPH, or sold it before Q9 explaining a red flag"],
@@ -136,10 +147,13 @@ export const BADGES = [
 export function pledgeCard(p, { small = false } = {}) {
   const a = D.ARCH[p.arch]; if (!a) return "";
   const d = S.dialsOf(p);
-  return `<div class="htl-pledge"><div class="label">My pledge</div><h2>${a.icon} ${esc(a.name)} <span style="font-size:18px;color:var(--light)">${esc(a.style)}</span></h2>
+  return `<div class="htl-pledge"><div class="label">My pledge</div><h2>${a.icon} ${esc(a.name)} <span style="font-size:18px;color:var(--light)">${esc(a.style)}</span></h2>${styleTags(a, true)}
     <div style="font-size:16px;margin-top:4px">${esc(a.idea)}</div>
     <ul>${a.rules.map(r => `<li>${esc(r)}</li>`).join("")}${a.dials.map(([k, l, , , , , u]) => `<li>${esc(l)}: <b>${d[k]}${u}</b></li>`).join("")}</ul>
     ${small ? "" : `<div class="vow">"I will never ${esc(p.never)} even if ${esc(p.evenIf)}."</div><div class="sig">${esc(p.sign)}</div>`}</div>`;
+}
+export function styleTags(a, dark) {
+  return `<div class="htl-tags${dark ? " dk" : ""}">${[a.approach, a.analysis].map(t => `<span title="${esc(D.LABEL_HELP[t] || "")}">${esc(t)}</span>`).join("")}</div>`;
 }
 export function macroGrid(q) {
   const m = D.MACRO, sp = m.y10[q] - m.y2[q];
