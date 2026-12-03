@@ -360,3 +360,15 @@ export function buyIssues(arch, k, q, dials = {}) {
   const t = { q, a: k, side: "buy", amt: 500 }, after = clone(before); applyTrade(after, t);
   return tradeIssues(pl, d, t, before, after, { year: {}, allowedQ: true });
 }
+
+// ---------- quarter-by-quarter discipline (the main learning) ----------
+// Everything a student decided in quarter qq, with the running score through qq.
+export function quarterReport(pl, qq) {
+  const ev = evaluate(pl, qq), items = ev.items.filter(i => i.q === qq);
+  return { q: qq, items, good: items.filter(i => i.ok).length, n: items.length, ev };
+}
+// Required actions in the current quarter that the student hasn't done yet.
+export function pendingNow(pl, qq) {
+  if (qq > 11) return [];
+  return evaluate(pl, qq).items.filter(i => i.q === qq && i.req && !i.ok).map(i => i.what.replace(/^Required: /, ""));
+}

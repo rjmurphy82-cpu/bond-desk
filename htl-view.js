@@ -139,9 +139,36 @@ textarea.htl-note{min-height:70px}
 .htl-pbar{display:flex;height:46px;border-radius:10px;overflow:hidden;font-family:Oswald,Arial,sans-serif;font-size:22px;color:#fff;margin:8px 0}
 .htl-pbar div{display:flex;align-items:center;justify-content:center;min-width:0;transition:flex .4s}
 .htl-pbar .u{background:#2E7D4F}.htl-pbar .d{background:#B3261E}.htl-pbar .n{background:var(--sand);color:var(--muted);font-size:16px}
+.htl-disc{background:#111;color:#fff;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}.htl-disc .pctbig{font-family:Oswald,Arial,sans-serif;font-size:56px;line-height:1}.htl-disc .lbl{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#FDB38B}.htl-disc .sub{font-size:16px;color:#E6E6E6}
+.dgood{color:#7EE2A0}.dmid{color:#FFD27A}.dbad{color:#FF8A99}
+.htl-qr{list-style:none;margin:8px 0 0;padding:0}.htl-qr li{border-left:6px solid #2E7D4F;background:#F1F8F3;border-radius:0 10px 10px 0;padding:9px 12px;margin:8px 0;font-size:16.5px;line-height:1.4}.htl-qr li.bad{border-color:#B3261E;background:#FBEDEC}.htl-qr li b{font-size:17.5px}.htl-qr li .why{display:block;margin-top:3px;font-size:15.5px;color:#444}
+.htl-qgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0 8px}.htl-qgrid .qb{border:0;border-radius:10px;padding:8px 4px;font:inherit;cursor:pointer;color:#fff;background:#2E7D4F;display:flex;flex-direction:column;align-items:center}.htl-qgrid .qb b{font-size:18px}.htl-qgrid .qb.bad{background:#B3261E}.htl-qgrid .qb.none{background:#9A9A9A}.htl-qgrid .qb.on{outline:4px solid #FD671A}
+.htl-coach{background:#FFF4EC;border-radius:10px;padding:10px 14px;font-size:16.5px;margin-top:10px;line-height:1.45}
+.htl-top .chip.disc{background:#fff;color:#111;border-radius:12px;padding:6px 14px;min-width:150px}.htl-top .chip.disc .v{font-size:34px}.htl-top .chip.disc .k{color:#C2410C;font-weight:700}
+.htl-top .chip.ng .k::after{content:" (not graded)";opacity:.7}
 .htl-formula{font-family:Consolas,monospace;font-size:16px;background:var(--sand);border-radius:8px;padding:8px 12px;margin:6px 0;line-height:1.5}
 `;
 export { BADGES } from "./htl-data.js"; // per seed
+export const dcls = x => x >= 0.9 ? "dgood" : x >= 0.7 ? "dmid" : "dbad";
+// One quarter's Discipline Report: every decision, what the pledge said, and the running score.
+export function quarterReportHTML(pl, qq, { title = true } = {}) {
+  const r = S.quarterReport(pl, qq), ev = r.ev, a = D.ARCH[pl.arch] || { name: "" };
+  const line = i => {
+    const what = i.req ? "Your rule required: " + i.what.replace(/^Required: /, "") : i.what;
+    const why = !i.req && i.why ? `<span class="why">Reason you gave: <i>${esc(D.TAGS[i.why] || i.why)}</i>${i.note ? ` · "${esc(i.note)}"` : ""} · ${i.tagOk ? "✓ matched the facts" : "✗ didn't match the facts (journal)"}</span>` : "";
+    const res = i.ok ? (i.req ? "You did it. That's discipline." : "This followed your pledge.") : "Broke your pledge: " + i.issues.join("; ").replace(/^didn't act: /, "you didn't act. ");
+    return `<li class="${i.ok ? "ok" : "bad"}"><b>${i.ok ? "✓" : "✗"} ${esc(what)}</b><span class="why">${esc(res)}</span>${why}</li>`;
+  };
+  const bad = r.n - r.good;
+  const coach = !r.n ? `You made no trades, and nothing in your ${esc(a.name)} pledge required action. Sitting still when your rules say nothing <b>is</b> discipline.`
+    : !bad ? `Every move matched your ${esc(a.name)} rules. That's holding the line.`
+    : `Ask yourself: did you misread a rule, or did the news, the crowd or the returns board pull you off your plan? Look at your pledge before you trade next quarter.`;
+  return `${title ? `<div class="label">Your Q${qq} Discipline Report</div>` : ""}
+    <div class="htl-disc"><div><div class="lbl">Discipline so far</div><div class="pctbig ${dcls(ev.disc)}">${ev.decisions ? (ev.disc * 100).toFixed(0) + "%" : "100%"}</div></div>
+      <div class="sub">${ev.good} of ${ev.decisions} decisions followed your pledge<br>Q${qq}: ${r.n ? `<b>${r.good} of ${r.n}</b> right` : "no decisions"}${bad ? ` · <b class="dbad">${bad} broke it</b>` : ""}</div></div>
+    ${r.n ? `<ul class="htl-qr">${r.items.map(line).join("")}</ul>` : ""}
+    <div class="htl-coach">${coach}</div>`;
+}
 export function pledgeCard(p, { small = false } = {}) {
   const a = D.ARCH[p.arch]; if (!a) return "";
   const d = S.dialsOf(p);

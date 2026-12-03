@@ -1,6 +1,6 @@
 // Hold the Line: student (iPad) screen. One student per iPad.
 import { call, $, $$, store } from "./htl-client.js";
-import { D, S, CSS, esc, money, pct, cls, chg, shares, gauge, spark, statList, pledgeCard, macroGrid, feed, BADGES, styleTags } from "./htl-view.js";
+import { D, S, CSS, esc, money, pct, cls, chg, shares, gauge, spark, statList, pledgeCard, macroGrid, feed, BADGES, styleTags, dcls, quarterReportHTML } from "./htl-view.js";
 
 document.head.insertAdjacentHTML("beforeend", `<style>${CSS}</style>`);
 const SK = "htl_play";
@@ -70,9 +70,15 @@ function topStrip() {
   const left = G.phase === "trade" && G.opened ? Math.max(0, Math.round((G.opened + G.secs * 1000 - Date.now()) / 1000)) : null;
   return `<div class="htl-top"><div class="qt"><div class="sub">${esc(D.QLABEL(q()))}</div><h2>${esc(sc.title)}</h2></div>
     ${left != null ? `<div class="chip"><div class="v" id="tleft">${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</div><div class="k">Time left</div></div>` : ""}
-    <div class="chip"><div class="v">${money(v)}</div><div class="k">Portfolio</div></div>
+    ${discChip()}
+    <div class="chip ng"><div class="v">${money(v)}</div><div class="k">Portfolio</div></div>
     <div class="chip"><div class="v">${money(s.cash)}</div><div class="k">Cash</div></div>
-    <div class="chip"><div class="v ${r >= 0 ? "" : ""}" style="color:${r >= 0 ? "#9BE3B0" : "#FF8A99"}">${pct(r)}</div><div class="k">Return</div></div></div>`;
+    <div class="chip ng"><div class="v ${r >= 0 ? "" : ""}" style="color:${r >= 0 ? "#9BE3B0" : "#FF8A99"}">${pct(r)}</div><div class="k">Return</div></div></div>`;
+}
+function discChip() {
+  if (!P().arch || q() < 1) return `<div class="chip disc"><div class="v">100%</div><div class="k">Discipline (graded)</div></div>`;
+  const ev = S.evaluate(P(), q() - 1), x = ev.decisions ? ev.disc : 1;
+  return `<div class="chip disc"><div class="v ${dcls(x) === "dgood" ? "" : ""}" style="color:${x >= 0.9 ? "#2E7D4F" : x >= 0.7 ? "#B7791F" : "#B3261E"}">${(x * 100).toFixed(0)}%</div><div class="k">Discipline (graded) · ${ev.good}/${ev.decisions}</div></div>`;
 }
 setInterval(() => { const el = $("#tleft"); if (el && G && G.opened) { const left = Math.max(0, Math.round((G.opened + G.secs * 1000 - Date.now()) / 1000)); el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; } }, 1000);
 
@@ -161,6 +167,7 @@ function renderNews() {
   const sc = D.Q[q()];
   $("#view").innerHTML = topStrip() + `<div class="lockedcard" style="margin-bottom:12px"><div class="label">Breaking news</div><h2>Eyes on the board 📺</h2>
     <div style="font-size:17px;color:#E6E6E6;margin-top:4px">Trading opens when your teacher is done reading the news.</div></div>
+    ${q() >= 1 && P().arch ? `<div class="card" style="margin-bottom:12px">${quarterReportHTML(P(), q() - 1)}<div class="small" style="margin-top:8px">Read your report while the news is read. It's the most important number in the game.</div></div>` : ""}
     ${predBox(false)}
     <div class="card"><ol class="htl-news">${sc.news.map((n, i) => `<li><b>${i + 1}</b><span>${esc(n)}</span></li>`).join("")}</ol></div>
     <div style="margin-top:12px">${pledgeCard(P(), { small: true })}</div><div class="status" id="conn">${esc(conn)}</div>`;
@@ -170,6 +177,8 @@ function renderNews() {
 /* ---------- trading ---------- */
 function alerts() {
   const sc = D.Q[q()], cards = P().cards || {}, out = [];
+  const pend = S.pendingNow(P(), q());
+  if (pend.length) out.push(`<div class="htl-alert"><h3>🛡️ Pledge check: your rules require action this quarter</h3><ul style="margin:4px 0 0 18px;font-size:17px">${pend.map(t => `<li>${esc(t)}</li>`).join("")}</ul><div class="small" style="margin-top:4px">If you don't act before the window closes, it counts as breaking your pledge.</div></div>`);
   if (sc.forced) {
     const c = cards[q() + ":forced"];
     out.push(c ? `<div class="htl-alert done"><h3>✓ Decision card submitted</h3><div>${esc(sc.forced.prompt)} You chose <b>${esc(c.choice.toUpperCase())}</b>${c.asset && c.asset !== "cash" ? ` (${esc(c.asset)})` : ""}. <button class="link" data-card="forced">Change</button></div></div>`
@@ -185,10 +194,11 @@ function alerts() {
 function renderTrade() {
   const sc = D.Q[q()], s = st(), doneNow = (P().done || []).includes(q());
   const seen = (P().seen || []).includes(q());
-  const tabs = [["market", "Market"], ["portfolio", "My portfolio"], ["research", "Research" + (seen ? "" : '<span class="dot"></span>')], ["feed", "News & feed"], ["pledge", "My pledge"]];
+  const tabs = [["market", "Market"], ["disc", "🛡️ My discipline"], ["portfolio", "My portfolio"], ["research", "Research" + (seen ? "" : '<span class="dot"></span>')], ["feed", "News & feed"], ["pledge", "My pledge"]];
   let body = "";
   if (ui.tab === "market") body = marketTab(s);
   else if (ui.tab === "portfolio") body = portfolioTab(s);
+  else if (ui.tab === "disc") body = discTab();
   else if (ui.tab === "research") body = `<div class="card"><div class="label">The economy this quarter</div>${macroGrid(q())}
       <div class="htl-sec">Research notes</div><ul style="margin:0 0 0 18px;font-size:17px;line-height:1.45">${sc.research.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
       <div class="htl-sec">The market (Hersey 500)</div>${spark("HX500", q(), { w: 600, h: 120 })}</div>`;
@@ -204,6 +214,10 @@ function renderTrade() {
   $$("[data-card]").forEach(b => b.onclick = () => openCard(b.dataset.card));
   $("#doneBtn").onclick = async () => { try { await act("done", { q: q(), on: !doneNow }); renderTrade(); } catch (e) { alert(e.message); } };
   if ($("#undoBtn")) $("#undoBtn").onclick = async () => { if (!confirm("Undo your last trade?")) return; try { await act("undo", { q: q() }); renderTrade(); } catch (e) { alert(e.message); } };
+}
+function discTab() {
+  const qq = q(); if (qq < 1) return `<div class="card"><div class="label">My discipline</div><div style="font-size:18px">Your first Discipline Report arrives after the Opening Bell. Every trade, decision card and required action will be checked against your pledge.</div></div>`;
+  return [...Array(qq).keys()].reverse().map(x => `<div class="card" style="margin-bottom:10px">${quarterReportHTML(P(), x)}</div>`).join("");
 }
 function marketTab(s) {
   const qq = q(), card = k => {
@@ -301,10 +315,13 @@ function renderFinal() {
   const bad = ev.items.filter(i => !i.ok), badTags = ev.items.filter(i => !i.req && !i.tagOk);
   const a = D.ARCH[P().arch];
   $("#view").innerHTML = `<div class="card" style="margin-bottom:12px"><div class="label">Final Bell</div><ol class="htl-news">${sc.news.map((n, i) => `<li><b>${i + 1}</b><span>${esc(n)}</span></li>`).join("")}</ol></div>
+  <div class="htl-disc" style="margin-bottom:12px;padding:20px 22px"><div><div class="lbl">Your grade: Discipline Score</div><div class="pctbig ${dcls(ev.disc)}" style="font-size:84px">${(ev.disc * 100).toFixed(0)}%</div></div>
+    <div class="sub" style="font-size:19px;flex:1;min-width:240px">${ev.good} of ${ev.decisions} decisions followed your ${esc(a.name)} pledge<br><b style="color:#fff;font-size:22px">${ev.points.disc} / 70 points</b><br>${bad.length ? `You broke your pledge ${bad.length} time${bad.length === 1 ? "" : "s"}. Find ${bad.length === 1 ? "it" : "them"} below.` : "You never broke your pledge. 🛡️"}</div></div>
+  <div class="card" style="margin-bottom:12px"><div class="label">Quarter by quarter</div><div class="htl-qgrid">${[...Array(12).keys()].map(x => { const its = ev.items.filter(i => i.q === x), g = its.filter(i => i.ok).length; return `<button class="qb ${!its.length ? "none" : g === its.length ? "ok" : "bad"}" data-qr="${x}"><b>Q${x}</b><span>${its.length ? g + "/" + its.length : "–"}</span></button>`; }).join("")}</div>
+    <div class="small">Tap a quarter to read its Discipline Report.</div><div id="qrBox" style="margin-top:8px"></div></div>
   <div class="grid htl-rc" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-    <div class="card dark"><div class="label">Discipline Score</div><div class="big" style="color:#fff">${(ev.disc * 100).toFixed(0)}%</div><div class="small">${ev.good} of ${ev.decisions} decisions followed your ${esc(a.name)} pledge · <b style="color:#fff">${ev.points.disc} / 70 points</b></div></div>
     <div class="card"><div class="label">Trade Journal</div><div class="big">${(ev.journal * 100).toFixed(0)}%</div><div class="small">${ev.tagGood} of ${ev.tagged} reasons matched the facts · <b>${ev.points.journal} / 20 points</b></div></div>
-    <div class="card"><div class="label">Final portfolio (not graded)</div><div class="big">${money(ev.value)}</div><div class="small">${pct(r)} on ${money(ev.contributed)} put in. The Ghost (undisciplined) ended with ${money(gh.value)}.</div></div></div>
+    <div class="card"><div class="label">Final portfolio (not graded)</div><div class="big" style="font-size:34px">${money(ev.value)}</div><div class="small">${pct(r)} on ${money(ev.contributed)} put in. The Ghost (undisciplined) ended with ${money(gh.value)}.</div></div></div>
   ${hprCard(ev)}
   ${predCard()}
   <div class="card" style="margin-top:12px"><div class="label">Badges</div><div class="htl-badges">${BADGES.map(([b, x]) => `<span class="htl-badge ${ev.badges.includes(b) ? "" : "off"}" title="${esc(x)}">${esc(b)}</span>`).join("")}</div></div>
@@ -318,6 +335,7 @@ function renderFinal() {
     <label class="field"><span>3. "I will never ${esc(P().never)} even if ${esc(P().evenIf)}." Did it hold?</span><textarea class="htl-note" id="r3" maxlength="600">${esc(rf ? rf.held : "")}</textarea></label>
     <div class="actions"><button class="btn big" id="rGo">${rf ? "Update my reflection" : "Submit my reflection"}</button></div><div id="rMsg"></div></div>
   <div class="status" id="conn">${esc(conn)}</div>`;
+  $$("[data-qr]").forEach(b => b.onclick = () => { $$("[data-qr]").forEach(x => x.classList.toggle("on", x === b)); $("#qrBox").innerHTML = quarterReportHTML(P(), +b.dataset.qr); });
   $("#rGo").onclick = async () => {
     $("#rGo").disabled = true;
     try { await act("reflect", { tempted: $("#r1").value, did: $("#r2").value, held: $("#r3").value }); renderFinal(); }

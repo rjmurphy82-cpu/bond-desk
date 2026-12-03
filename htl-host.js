@@ -6,7 +6,7 @@ import { D, S, CSS, esc, money, pct, cls, chg, gauge, spark, macroGrid, feed, bo
 document.head.insertAdjacentHTML("beforeend", `<style>${CSS}</style>`);
 const SKEY = "htl_host";
 let api = call, G = null, sess = null, pollT = null, netErr = "", tickT = null;
-const ui = { menu: false, key: "", tab: "status", ftab: "returns", auto: store.get("htl_auto") !== false, lastFg: 55, say: -1 };
+const ui = { menu: false, key: "", tab: "status", ftab: "discipline", auto: store.get("htl_auto") !== false, lastFg: 55, say: -1 };
 const defSecs = q => q === 0 ? 240 : q < 4 ? 180 : 150;
 let secsPick = null;
 const maxDrop = () => { let hi = 0, dd = 0; for (let q = 0; q <= 12; q++) { const p = S.price("HX500", q); hi = Math.max(hi, p); dd = Math.max(dd, 1 - p / hi); } return Math.round(dd * 100); };
@@ -133,6 +133,7 @@ function renderNews() {
         <div>${sc.forced ? `<span class="flag">⚠️ Decision card this quarter</span>` : ""}${sc.paycheck ? `<span class="flag">💵 Payday: +$1,000</span>` : ""}</div>
         <div class="actions" style="justify-content:space-between;align-items:center"><label style="font-size:16px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoTog" ${ui.auto ? "checked" : ""} style="width:20px;height:20px;accent-color:var(--orange)"> Read the news aloud automatically</label>
           <button class="btn ghost" id="readBtn">🔊 Read aloud</button></div></div>
+      ${q >= 1 ? classDisc(q - 1) : ""}
       <div class="card"><div class="label">The economy</div>${macroGrid(q)}</div>
       ${yearEnd ? `<div class="card"><div class="label">Year ${q / 4} standings</div>${boardPair(q)}</div>` : ""}
     </div>
@@ -150,6 +151,17 @@ function renderNews() {
   $("#readBtn").onclick = () => speak(newsLines(q));
   $$("[data-s]").forEach(b => b.onclick = () => { secsPick = +b.dataset.s; $$("[data-s]").forEach(x => x.classList.toggle("on", x === b)); });
   $("#openBtn").onclick = () => { speechSynthesis && speechSynthesis.cancel(); op("trade", { secs: secsPick }); };
+}
+// Class Discipline Report for the quarter that just ended: no names on the projector, just the pattern.
+function classDisc(qq) {
+  const pl = G.players.filter(p => p.arch); if (!pl.length) return "";
+  const reps = pl.map(p => ({ p, r: S.quarterReport(p, qq) })), acted = reps.filter(x => x.r.n);
+  const clean = reps.filter(x => x.r.good === x.r.n).length, broke = reps.filter(x => x.r.good < x.r.n);
+  const avg = reps.reduce((s, x) => s + (x.r.ev.decisions ? x.r.ev.disc : 1), 0) / reps.length;
+  const by = {}; broke.forEach(x => { by[x.p.arch] = (by[x.p.arch] || 0) + 1; });
+  return `<div class="card" style="border:3px solid var(--orange)"><div class="label">Class Discipline Report · Q${qq}</div>
+    <div style="display:flex;gap:22px;align-items:baseline;flex-wrap:wrap"><div style="font-family:Oswald,Arial;font-size:54px;line-height:1">${(avg * 100).toFixed(0)}%</div><div style="font-size:19px">class discipline so far<br><b>${clean} of ${pl.length}</b> held the line in Q${qq}${acted.length < pl.length ? ` (${pl.length - acted.length} had nothing to decide)` : ""}</div></div>
+    ${broke.length ? `<div style="font-size:18px;margin-top:8px">Pledges broken in Q${qq}: <b>${broke.length}</b> · ${Object.entries(by).map(([k, n]) => `${D.ARCH[k].icon} ${esc(D.ARCH[k].name)} ${n}`).join(" · ")}</div><div style="font-size:17px;margin-top:6px;color:var(--muted)">Ask: what pulled people off their plan this quarter, the news, the crowd, or the returns board?</div>` : `<div style="font-size:18px;margin-top:8px">Nobody broke their pledge in Q${qq}. 🛡️</div>`}</div>`;
 }
 function predHost(q) {
   const pl = G.players.filter(p => p.arch);
@@ -174,7 +186,7 @@ function renderTrade() {
       <div class="card"><div class="label">Prices this quarter</div>${marketStrip(q)}</div>
     </div>
     <div class="grid" style="align-content:start">
-      <div class="card"><div class="tabs2">${[["status", "Who's done"], ["returns", "Returns"], ["discipline", "Discipline"]].map(([k, l]) => `<button data-t="${k}" class="${ui.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="dyn"></div></div>
+      <div class="card"><div class="tabs2">${[["status", "Who's done"], ["discipline", "Discipline"], ["returns", "Returns"]].map(([k, l]) => `<button data-t="${k}" class="${ui.tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="dyn"></div></div>
       <div class="card"><div class="actions" style="justify-content:space-between;margin-top:0"><button class="btn ghost" id="backBtn">Back to the news</button><button class="btn big" id="nextBtn">${q === 11 ? "Ring the Final Bell" : "Next quarter →"}</button></div><div class="small" id="netErr">${esc(netErr)}</div></div>
     </div></div>`;
   $$("[data-t]").forEach(b => b.onclick = () => { ui.tab = b.dataset.t; $$("[data-t]").forEach(x => x.classList.toggle("on", x === b)); updateTrade(); });
@@ -211,7 +223,7 @@ function board(kind, q, phase, n = 10) {
   return `<table class="lb"><tr><th></th><th>Student</th><th class="r">Discipline</th></tr>${list.slice(0, phase === "final" ? 99 : n).map((r, i) => `<tr><td class="pl">${i + 1}</td><td class="nm">${r.ic} ${esc(r.nm)}</td><td class="r"><b>${r.x.toFixed(0)}%</b></td></tr>`).join("")}</table>
     <div class="small" style="margin-top:6px">${phase === "final" ? "All 12 quarters." : `Through Q${q - 1}. Discipline counts trades, required actions and decision cards.`}</div>`;
 }
-const boardPair = q => `<div class="grid" style="grid-template-columns:1fr 1fr"><div><div class="htl-sec">Top returns</div>${board("returns", q, "news", 5)}</div><div><div class="htl-sec">Top discipline</div>${board("discipline", q, "news", 5)}</div></div>`;
+const boardPair = q => `<div class="grid" style="grid-template-columns:1fr 1fr"><div><div class="htl-sec">Top discipline (graded)</div>${board("discipline", q, "news", 5)}</div><div><div class="htl-sec">Top returns (not graded)</div>${board("returns", q, "news", 5)}</div></div>`;
 
 /* ---------- final ---------- */
 function grades() {
@@ -222,7 +234,7 @@ function grades() {
 }
 function renderFinal() {
   const sc = D.Q[12], rows = grades();
-  const tabs = [["returns", "Returns"], ["discipline", "Discipline"], ["arch", "Archetypes"], ["calls", "Predictions"], ["badges", "Badges"], ["grades", "Gradebook"]];
+  const tabs = [["discipline", "Discipline (graded)"], ["returns", "Returns (not graded)"], ["arch", "Archetypes"], ["calls", "Predictions"], ["badges", "Badges"], ["grades", "Gradebook"]];
   let body = "";
   if (ui.ftab === "returns" || ui.ftab === "discipline") body = board(ui.ftab, 12, "final");
   else if (ui.ftab === "arch") {
