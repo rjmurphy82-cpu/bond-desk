@@ -9,11 +9,14 @@ let api = call, G = null, sess = null, pollT = null, netErr = "", tickT = null;
 const ui = { menu: false, key: "", tab: "status", ftab: "returns", auto: store.get("htl_auto") !== false, lastFg: 55, say: -1 };
 const defSecs = q => q === 0 ? 240 : q < 4 ? 180 : 150;
 let secsPick = null;
+const maxDrop = () => { let hi = 0, dd = 0; for (let q = 0; q <= 12; q++) { const p = S.price("HX500", q); hi = Math.max(hi, p); dd = Math.max(dd, 1 - p / hi); } return Math.round(dd * 100); };
+ui.seed = D.SEEDS[store.get("htl_seed")] ? store.get("htl_seed") : "A";
+const forcedList = () => { const s = D.SEEDS[ui.seed] || D.SEEDS.A; return s.Q.map((x, i) => x.forced ? "Q" + i : null).filter(Boolean).join(", "); };
 
 /* ---------- menu ---------- */
 async function boot() {
   sess = store.get(SKEY);
-  if (sess) { try { G = await api("state", { code: sess.code, hostKey: sess.hostKey }); if (!G.host) throw 0; startPoll(); } catch { store.del(SKEY); sess = null; G = null; } }
+  if (sess) { try { G = await api("state", { code: sess.code, hostKey: sess.hostKey }); if (!G.host) throw 0; D.useSeed(G.seed); startPoll(); } catch { store.del(SKEY); sess = null; G = null; } }
   renderMenu();
 }
 function renderMenu(msg = "") {
@@ -28,15 +31,17 @@ function renderMenu(msg = "") {
     <div class="card ${live ? "" : "dark"}"><div class="label">Make a pledge. Keep it for 3 years.</div>
       <h2 style="font-size:${live ? 30 : 44}px;line-height:1.05;margin:4px 0 10px">Can you stick to your investing strategy when the market tests you?</h2>
       <div style="font-size:18px;line-height:1.5">Each student pledges to one of 8 great investors (Graham, Buffett, Lynch, Fisher, Templeton, Bogle, All Weather, Livermore), sets 3 dials, and signs. Then 3 years of a fictional market in about 30 minutes: 12 quarters, 24 investments, breaking news read aloud, a Fear and Greed meter, an IPO mania, a crash, and a fraud. <b>Students are graded on discipline, not returns.</b></div>
+      <div class="label" style="margin-top:14px">Market story</div><div class="seedpick">${D.SEED_ORDER.map(id => { const e = D.SEEDS[id].EV; return `<button class="seed${ui.seed === id ? " on" : ""}" data-seed="${id}"><b>${esc(e.name)}: ${esc(e.story)}</b><span>${esc(e.summary)}</span></button>`; }).join("")}</div>
       <div class="actions" style="justify-content:flex-start"><button class="btn ${live ? "dk" : "big"}" id="newGame">${live ? "End it &amp; start a new game" : "Start a new game"}</button></div>
       ${msg ? `<div class="err">${esc(msg)}</div>` : ""}</div>
     <div class="card"><div class="label">How a class period runs (85 minutes)</div>
-      <ol style="font-size:17px;line-height:1.5;margin:0 0 0 18px"><li><b>Pledge</b> (15 min): students join, pick an investor, set dials, sign.</li><li><b>Opening Bell</b> (7 min): build the opening portfolio.</li><li><b>The sim</b> (about 33 min): each quarter, read the news, then open trading. Decision cards in Q3, Q7, Q10, Q11; paychecks in Q4 and Q8.</li><li><b>Report cards</b> (15 min): each iPad shows the Discipline Score, violations, badges, and the reflection.</li><li><b>Debrief</b> (15 min): leaderboards, archetype standings, the Ghost.</li></ol></div></div>`;
+      <ol style="font-size:17px;line-height:1.5;margin:0 0 0 18px"><li><b>Pledge</b> (15 min): students join, pick an investor, set dials, sign.</li><li><b>Opening Bell</b> (7 min): build the opening portfolio.</li><li><b>The sim</b> (about 33 min): each quarter, read the news, then open trading. Decision cards in ${forcedList()}; paychecks in Q4 and Q8.</li><li><b>Report cards</b> (15 min): each iPad shows the Discipline Score, violations, badges, and the reflection.</li><li><b>Debrief</b> (15 min): leaderboards, archetype standings, the Ghost.</li></ol></div></div>`;
+  document.querySelectorAll(".seedpick .seed").forEach(b => b.onclick = () => { ui.seed = b.dataset.seed; store.set("htl_seed", ui.seed); renderMenu(msg); });
   if ($("#mResume")) $("#mResume").onclick = () => { ui.menu = false; ui.key = ""; render(); };
   $("#newGame").onclick = async () => {
     if (live && !confirm("End this game and start a new one? Everyone's results will be erased.")) return;
     $("#newGame").disabled = true; await endCurrent();
-    try { const r = await api("create"); sess = { code: r.code, hostKey: r.hostKey }; store.set(SKEY, sess); ui.menu = false; await refresh(true); startPoll(); }
+    try { const r = await api("create", { seed: ui.seed }); D.useSeed(r.seed); sess = { code: r.code, hostKey: r.hostKey }; store.set(SKEY, sess); ui.menu = false; await refresh(true); startPoll(); }
     catch (e) { renderMenu(e.code === "db_not_configured" ? "The game database isn't connected yet (see the README)." : e.message); }
   };
 }
@@ -54,7 +59,7 @@ async function refresh(force) {
   try {
     const r = await api("state", { code: sess.code, hostKey: sess.hostKey, since: force || !G ? undefined : G.v });
     netErr = "";
-    if (!r.same) { G = r; if (!ui.menu) render(); }
+    if (!r.same) { G = r; D.useSeed(r.seed); if (!ui.menu) render(); }
   } catch (e) {
     if (e.code === "no_game") { await endCurrent(); renderMenu("That game ended (games erase after 12 hours)."); }
     else { netErr = e.message; const el = $("#netErr"); if (el) el.textContent = netErr; }
@@ -224,8 +229,8 @@ function renderFinal() {
     const by = {}; rows.forEach(r => { (by[r.p.arch] = by[r.p.arch] || []).push(r); });
     const gh = S.ghost();
     body = `<table class="lb"><tr><th>Investor</th><th class="r">Students</th><th class="r">Avg. return</th><th class="r">Avg. discipline</th></tr>${D.ARCH_ORDER.filter(k => by[k]).map(k => { const L = by[k], ar = L.reduce((s, r) => s + r.ret, 0) / L.length, ad = L.reduce((s, r) => s + r.ev.disc, 0) / L.length * 100; return [k, ar, ad, L.length]; }).sort((a, b) => b[1] - a[1]).map(([k, ar, ad, n]) => `<tr><td class="nm">${D.ARCH[k].icon} ${esc(D.ARCH[k].name)} <span class="small">${esc(D.ARCH[k].approach)} · ${esc(D.ARCH[k].analysis)}</span></td><td class="r">${n}</td><td class="r ${cls(ar)}">${pct(ar)}</td><td class="r"><b>${ad.toFixed(0)}%</b></td></tr>`).join("")}
-      <tr class="ghost"><td class="nm">👻 The Ghost <span class="small">chased ZYPH, sold at the bottom</span></td><td class="r">1</td><td class="r neg">${pct((gh.value / 12000 - 1) * 100)}</td><td class="r">0%</td></tr></table>
-      <div class="lessonbox" style="background:#FBF1F2;border-left:6px solid var(--orange);border-radius:0 10px 10px 0;padding:10px 14px;font-size:19px;margin-top:12px">This market rewarded some styles more than others. A different 3 years (a steady bull market, say) would crown a different winner. The question for every student: <b>did your strategy fail, or did you fail your strategy?</b></div>`;
+      <tr class="ghost"><td class="nm">👻 The Ghost <span class="small">${esc(D.EV.ghost.label)}</span></td><td class="r">1</td><td class="r neg">${pct((gh.value / 12000 - 1) * 100)}</td><td class="r">0%</td></tr></table>
+      <div class="lessonbox" style="background:#FBF1F2;border-left:6px solid var(--orange);border-radius:0 10px 10px 0;padding:10px 14px;font-size:19px;margin-top:12px">${esc(D.EV.lesson)} The question for every student: <b>did your strategy fail, or did you fail your strategy?</b></div>`;
   } else if (ui.ftab === "calls") {
     const cp = S.classPreds(G.players, 11), right = cp.filter(r => r.right).length, made = cp.filter(r => r.call).length, always = cp.filter(r => r.act === "up").length;
     const studs = rows.map(r => ({ nm: r.p.name, ...S.predScore(r.p, 11) })).filter(x => x.n);
@@ -247,7 +252,7 @@ function renderFinal() {
       <div class="card"><div class="tabs2">${tabs.map(([k, l]) => `<button data-f="${k}" class="${ui.ftab === k ? "on" : ""}">${l}</button>`).join("")}</div>${body}</div></div>
     <div class="grid" style="align-content:start">
       <div class="card"><div class="label">Fear and Greed</div>${gauge(D.MACRO.fg[12], ui.lastFg)}</div>
-      <div class="card"><div class="label">The market over 3 years · Hersey 500</div>${spark("HX500", 12, { w: 400, h: 120, big: true })}<div class="small">From $100.00 to ${money(S.price("HX500", 12), true)}, through a 29% drop.</div></div>
+      <div class="card"><div class="label">The market over 3 years · Hersey 500</div>${spark("HX500", 12, { w: 400, h: 120, big: true })}<div class="small">From $100.00 to ${money(S.price("HX500", 12), true)}, through a ${maxDrop()}% drop.</div></div>
       <div class="card"><div class="label">Reflections in</div><div style="font-family:Oswald,Arial;font-size:44px;color:var(--brown)">${G.players.filter(p => p.reflect).length} / ${rows.length}</div><div class="small">Students write theirs on the report card on their iPads.</div></div>
     </div></div>`;
   ui.lastFg = D.MACRO.fg[12];

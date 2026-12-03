@@ -141,11 +141,7 @@ textarea.htl-note{min-height:70px}
 .htl-pbar .u{background:#2E7D4F}.htl-pbar .d{background:#B3261E}.htl-pbar .n{background:var(--sand);color:var(--muted);font-size:16px}
 .htl-formula{font-family:Consolas,monospace;font-size:16px;background:var(--sand);border-radius:8px;padding:8px 12px;margin:6px 0;line-height:1.5}
 `;
-export const BADGES = [
-  ["Perfect Pledge", "100% Discipline Score"], ["Diamond Hands", "Sold nothing in Q7 and Q8 (not for Livermore)"], ["Spotted the Fraud", "Never bought ZYPH, or sold it before Q9 explaining a red flag"],
-  ["Never Touched the Coin", "Never bought PrairieCoin"], ["Bargain Hunter", "Bought LKSH or CRST in Q7 or Q8"], ["Deal Maker", "Held STLH when the buyout offer arrived"],
-  ["Clean Stop", "Livermore: every stop loss executed on time"], ["Steady Hand", "Bogle or All Weather: no trades outside paychecks and rebalances"], ["Paycheck Pro", "Both paychecks handled by the pledge"], ["Research Rat", "Opened the research tab every quarter"]
-];
+export { BADGES } from "./htl-data.js"; // per seed
 export function pledgeCard(p, { small = false } = {}) {
   const a = D.ARCH[p.arch]; if (!a) return "";
   const d = S.dialsOf(p);

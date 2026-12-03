@@ -46,7 +46,7 @@ async function refresh(force) {
   busy = true;
   try {
     const r = await call("state", { code: me.code, gid: me.gid, key: me.key, since: G ? G.v : undefined });
-    conn = ""; if (!r.same) { if (!r.me) throw Object.assign(new Error(), { code: "not_in_game" }); G = r; const sig = JSON.stringify([r.phase, r.q, r.opened, r.secs, r.me]); if (sig !== lastSig || force) { lastSig = sig; render(); } else setConn(); } else setConn();
+    conn = ""; if (!r.same) { if (!r.me) throw Object.assign(new Error(), { code: "not_in_game" }); G = r; D.useSeed(r.seed); const sig = JSON.stringify([r.phase, r.q, r.opened, r.secs, r.me]); if (sig !== lastSig || force) { lastSig = sig; render(); } else setConn(); } else setConn();
   } catch (e) {
     if (e.code === "no_game" || e.code === "not_in_game") { const code = me.code; me = null; store.del(SK); clearInterval(pollT); history.replaceState(null, "", "/htl?c=" + code); renderJoin(e.code === "no_game" ? "That game has ended." : "You were removed or rejoined on another iPad. Join again."); }
     else { conn = "Reconnecting..."; setConn(); }

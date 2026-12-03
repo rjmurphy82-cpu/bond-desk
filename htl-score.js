@@ -2,7 +2,7 @@
 // Pure functions shared by the server (htl-core.js), the iPads and the host screen.
 // A player's record: { arch, dials:{...}, log:[ {q, a, side:"buy"|"sell", amt (dollars for buy, shares for sell), why, note} ],
 //                      cards:{ "<q>:<kind>": {q, kind:"forced"|"paycheck", choice, why, note} }, seen:[q,...] }
-import { P, PRE, EPS, DIV, MACRO, A, ARCH, CONSUMER, ORDER, PAYCHECK, START_CASH, YEAR_OF, Q as SCRIPT, TAGS, INFLATION_3YR } from "./htl-data.js";
+import { P, PRE, EPS, DIV, MACRO, A, ARCH, CONSUMER, ORDER, PAYCHECK, START_CASH, YEAR_OF, Q as SCRIPT, TAGS, INFLATION_3YR, EV } from "./htl-data.js";
 
 export const price = (k, q) => P[k][q];
 export const tradable = (k, q) => q >= 0 && q <= 11 && P[k][q] != null;
@@ -40,7 +40,7 @@ export function startQuarter(st, q) {
   let inc = interest;
   for (const k in st.h) inc += st.h[k] * (DIV[k] ? DIV[k][q] : 0);
   st.cash += inc; st.income += inc;
-  if (q === 12 && st.h.STLH) { st.cash += st.h.STLH * price("STLH", 12); delete st.h.STLH; delete st.cost.STLH; }
+  const bo = EV.buyout && EV.buyout.k; if (q === 12 && bo && st.h[bo]) { st.cash += st.h[bo] * price(bo, 12); delete st.h[bo]; delete st.cost[bo]; }
   if (PAYCHECK[q]) st.cash += PAYCHECK[q];
   for (const k in st.h) st.buyHi[k] = Math.max(st.buyHi[k] || 0, price(k, q) || 0);
 }
@@ -68,7 +68,7 @@ const clone = st => JSON.parse(JSON.stringify(st));
 // Server-side check that a trade is possible (not whether it follows the pledge).
 export function checkTrade(pl, t) {
   if (!ORDER.includes(t.a)) return "Pick an investment.";
-  if (!tradable(t.a, t.q)) return t.a === "ZYPH" ? "Zephyr AI isn't listed yet." : "That can't be traded now.";
+  if (!tradable(t.a, t.q)) return A[t.a] && A[t.a].ipo && t.q < A[t.a].ipo ? `${A[t.a].name} isn't listed yet.` : "That can't be traded now.";
   if (!isNum(t.amt) || t.amt <= 0) return "Enter an amount.";
   const st = replay(pl, t.q);
   if (t.side === "buy") { if (t.amt > st.cash + 0.005) return "You don't have that much cash."; if (t.amt < 1) return "The smallest trade is $1."; }
@@ -238,7 +238,7 @@ export function evaluate(pl, upto = 12) {
   const flags = { soldQ7Q8: false, heldZyph: false, zyphEarlySell: false, coin: false, bargain: false, stlhAtOffer: false, stopsClean: true, steady: true, paychecks: 0 };
   for (let q = 0; q <= Math.min(upto, 12); q++) {
     startQuarter(st, q);
-    if (q === 11 && st.h.STLH) flags.stlhAtOffer = true;
+    if (EV.buyout && q === EV.buyout.q && st.h[EV.buyout.k]) flags.stlhAtOffer = true;
     if (q > last) break;
     const before = clone(st), reqs = required(pl, d, st, q, memo), trades = log.filter(t => t.q === q);
     const bogleOk = q === 0 || !!PAYCHECK[q] || reqs.some(r => r.kind === "bogleReb");
@@ -249,12 +249,12 @@ export function evaluate(pl, upto = 12) {
       const issues = pl.arch ? tradeIssues(pl, d, t, b, st, ctx) : [];
       const tagOk = tagValid(pl, d, t.why, t, b, reqs);
       items.push({ q, what: `${t.side === "buy" ? "Bought" : "Sold"} ${t.a} (${t.side === "buy" ? money(t.amt) : r2(t.amt) + " sh"})`, ok: issues.length === 0, issues, tagOk, why: t.why, note: t.note || "" });
-      if (t.side === "sell" && (q === 7 || q === 8)) flags.soldQ7Q8 = true;
+      if (t.side === "sell" && EV.crashQ.includes(q)) flags.soldQ7Q8 = true;
       if (t.a === "PCOIN" && t.side === "buy") flags.coin = true;
-      if ((t.a === "LKSH" || t.a === "CRST") && t.side === "buy" && (q === 7 || q === 8)) flags.bargain = true;
-      if (t.a === "ZYPH" && t.side === "sell" && q < 9 && ["other", "broke", "stop", "trim"].includes(t.why) && t.note) flags.zyphEarlySell = true;
+      if (EV.bargain.includes(t.a) && t.side === "buy" && EV.crashQ.includes(q)) flags.bargain = true;
+      if (t.a === EV.fraud && t.side === "sell" && q < EV.fraudBy && ["other", "broke", "stop", "trim"].includes(t.why) && t.note) flags.zyphEarlySell = true;
     }
-    if (st.h.ZYPH) flags.heldZyph = true;
+    if (st.h[EV.fraud]) flags.heldZyph = true;
     if ((arch === "bogle" || arch === "allweather") && trades.length && !(q === 0 || PAYCHECK[q] || isRebQ(d, q) || reqs.some(r => r.kind === "bogleReb"))) flags.steady = false;
     // required actions
     for (const r of reqs) {
@@ -287,7 +287,7 @@ export function evaluate(pl, upto = 12) {
   if (upto >= 12) {
     if (decisions && good === decisions) badges.push("Perfect Pledge");
     if (!flags.soldQ7Q8 && arch !== "livermore") badges.push("Diamond Hands");
-    if (!log.some(t => t.a === "ZYPH" && t.side === "buy") || flags.zyphEarlySell) badges.push("Spotted the Fraud");
+    if (!log.some(t => t.a === EV.fraud && t.side === "buy") || flags.zyphEarlySell) badges.push("Spotted the Fraud");
     if (!flags.coin) badges.push("Never Touched the Coin");
     if (flags.bargain) badges.push("Bargain Hunter");
     if (flags.stlhAtOffer) badges.push("Deal Maker");
@@ -310,13 +310,13 @@ function cardTagOk(pl, d, c, q, reqs, st) {
 export const ret = ev => (ev.value / ev.contributed - 1) * 100;
 
 // ---------- the Ghost ----------
-// A built-in undisciplined portfolio: buys HX500, chases ZYPH, panic-sells at the bottom, chases ZYPH again.
+// A built-in undisciplined portfolio, scripted per seed (EV.ghost): it chases the hype and panic-sells at the bottom.
 export function ghost() {
-  const st = blank(), steps = { 0: [["buy", "HX500", 8000]], 4: [["buy", "ZYPH", "all"]], 7: [["sell", "HX500", "all"]], 8: [["buy", "ZYPH", "half"]] };
+  const st = blank(), steps = EV.ghost.steps;
   for (let q = 0; q <= 12; q++) {
     startQuarter(st, q);
     for (const [side, a, amt] of steps[q] || []) {
-      const n = side === "buy" ? (amt === "all" ? st.cash : amt === "half" ? st.cash / 2 : amt) : st.h[a];
+      const n = side === "buy" ? (amt === "all" ? st.cash : amt === "half" ? st.cash / 2 : amt) : amt === "half" ? st.h[a] / 2 : st.h[a];
       applyTrade(st, { q, a, side, amt: n });
     }
   }

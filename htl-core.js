@@ -2,7 +2,7 @@
 // in-memory store for local testing), with its own keys (ht:<code>:...).
 // Phases: lobby (join + pledge) -> news q -> trade q -> news q+1 ... -> trade 11 -> final (q = 12).
 // Each student is one player; the player's whole record (pledge, trade log, decision cards) is one hash field.
-import { NQ, ORDER, ARCH, TAGS, PAYCHECK, Q as SCRIPT } from "./htl-data.js";
+import { NQ, ORDER, ARCH, TAGS, PAYCHECK, Q as SCRIPT, SEEDS, useSeed } from "./htl-data.js";
 import { checkTrade, replay, value, posVal } from "./htl-score.js";
 import { GameError, memoryKV } from "./core.js";
 export { GameError, memoryKV };
@@ -24,12 +24,13 @@ async function loadState(kv, code) {
 const isHost = (s, hostKey) => !!hostKey && hostKey === s.hostKey;
 const pub = (id, p, full) => ({ gid: id, name: p.name, arch: p.arch || null, ...(full ? { pin: p.pin, dials: p.dials || {}, never: p.never || "", evenIf: p.evenIf || "", sign: p.sign || "", log: p.log || [], cards: p.cards || {}, seen: p.seen || [], done: p.done || [], reflect: p.reflect || null, pred: p.pred || {} } : {}) });
 
-export async function createGame(kv) {
+export async function createGame(kv, { seed } = {}) {
+  seed = SEEDS[seed] ? seed : "A";
   let code;
   for (let i = 0; i < 20; i++) { code = String(10000 + Math.floor(Math.random() * 90000)); const [ex] = await kv([["EXISTS", K(code, "state")]]); if (!+ex) break; }
   const hostKey = rid(24);
-  await kv([["SET", K(code, "state"), JSON.stringify({ phase: "lobby", q: 0, hostKey, created: Date.now() }), "EX", TTL], ["SET", K(code, "v"), "1", "EX", TTL]]);
-  return { code, hostKey };
+  await kv([["SET", K(code, "state"), JSON.stringify({ phase: "lobby", q: 0, hostKey, seed, created: Date.now() }), "EX", TTL], ["SET", K(code, "v"), "1", "EX", TTL]]);
+  return { code, hostKey, seed };
 }
 
 // The host sees every player in full. A student sees only their own record plus class counts.
@@ -39,11 +40,11 @@ export async function getState(kv, { code, gid, key, hostKey, since }) {
   if (since && String(since) === String(v)) return { v: +v, same: true };
   const [st, praw] = await kv([["GET", K(code, "state")], ["HGETALL", K(code, "p")]]);
   const s = json(st); if (!s) fail("no_game", "That game has ended.");
-  const players = hobj(praw), host = isHost(s, hostKey);
+  useSeed(s.seed); const players = hobj(praw), host = isHost(s, hostKey);
   const me = gid && players[gid] && players[gid].key === key ? gid : null;
   const list = Object.entries(players).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
   return {
-    v: +v, phase: s.phase, q: s.q, host, secs: s.secs || null, opened: s.opened || null,
+    v: +v, phase: s.phase, q: s.q, seed: s.seed || "A", host, secs: s.secs || null, opened: s.opened || null,
     count: list.length, pledged: list.filter(([, p]) => p.arch).length,
     doneCount: list.filter(([, p]) => (p.done || []).includes(s.q)).length,
     players: host ? list.map(([id, p]) => pub(id, p, true)) : [],
@@ -74,7 +75,7 @@ const savePlayer = (kv, code, gid, p) => touch(kv, code, [["HSET", K(code, "p"),
 const canPledge = (s, p) => s.phase === "lobby" || (s.q === 0 && s.phase !== "final" && !(p.log || []).length);
 
 export async function pledge(kv, { code, gid, key, arch, dials, never, evenIf, sign }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   if (!canPledge(s, p)) fail("locked", "Pledges are locked once you've traded.");
   const a = ARCH[arch]; if (!a) fail("bad_pick", "Pick an investor to follow.");
   const d = {};
@@ -92,7 +93,7 @@ export async function pledge(kv, { code, gid, key, arch, dials, never, evenIf, s
 function openWindow(s, q) { if (s.phase !== "trade" || +q !== s.q) fail("closed", s.phase === "news" ? "Trading opens after the news. Eyes on the board!" : "This quarter is closed."); }
 
 export async function trade(kv, { code, gid, key, q, a, side, amt, why, note }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   openWindow(s, q);
   if (!p.arch) fail("no_pledge", "Sign your pledge before you trade.");
   if (!ARCH[p.arch].tags.includes(why)) fail("bad_why", "Pick the reason for this trade.");
@@ -105,7 +106,7 @@ export async function trade(kv, { code, gid, key, q, a, side, amt, why, note }) 
   await savePlayer(kv, code, gid, p); return { ok: true, me: pub(gid, p, true) };
 }
 export async function undo(kv, { code, gid, key, q }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   openWindow(s, q);
   const log = p.log || []; const last = log[log.length - 1];
   if (!last || last.q !== s.q) fail("bad_op", "Nothing to undo this quarter.");
@@ -113,7 +114,7 @@ export async function undo(kv, { code, gid, key, q }) {
   await savePlayer(kv, code, gid, p); return { ok: true, me: pub(gid, p, true) };
 }
 export async function card(kv, { code, gid, key, q, kind, choice, why, note }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   openWindow(s, q);
   if (!p.arch) fail("no_pledge", "Sign your pledge first.");
   const sc = SCRIPT[s.q];
@@ -131,7 +132,7 @@ export async function card(kv, { code, gid, key, q, kind, choice, why, note }) {
 }
 // Up-or-down call on the Hersey 500 for next quarter. Open during the news and the trading window of quarter q (Q0 to Q11).
 export async function predict(kv, { code, gid, key, q, call: c }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   if (!(s.phase === "news" || s.phase === "trade") || +q !== s.q || s.q > 11) fail("closed", "Predictions for this quarter are closed.");
   if (c !== "up" && c !== "down") fail("bad_pick", "Pick up or down.");
   p.pred = { ...(p.pred || {}), [s.q]: c };
@@ -139,19 +140,19 @@ export async function predict(kv, { code, gid, key, q, call: c }) {
 }
 // Research opened: saved quietly (no version bump, so the class doesn't refetch)
 export async function seen(kv, { code, gid, key, q }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   q = +q; if (!(q >= 0 && q <= s.q && q < NQ)) return { ok: true };
   if (!(p.seen || []).includes(q)) { p.seen = [...(p.seen || []), q]; await kv([["HSET", K(code, "p"), gid, JSON.stringify(p)]]); }
   return { ok: true };
 }
 export async function done(kv, { code, gid, key, q, on }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   openWindow(s, q);
   const set = new Set(p.done || []); on ? set.add(s.q) : set.delete(s.q); p.done = [...set];
   await savePlayer(kv, code, gid, p); return { ok: true, me: pub(gid, p, true) };
 }
 export async function reflect(kv, { code, gid, key, tempted, did, held }) {
-  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key);
+  const s = await loadState(kv, code); const p = await authPlayer(kv, code, gid, key); useSeed(s.seed);
   if (s.phase !== "final") fail("bad_op", "Reflections open at the Final Bell.");
   const r = { tempted: clean(tempted, 600), did: clean(did, 600), held: clean(held, 600), t: Date.now() };
   if (r.tempted.length < 10 || r.did.length < 10 || r.held.length < 3) fail("bad_reflect", "Answer all three questions.");
@@ -159,7 +160,7 @@ export async function reflect(kv, { code, gid, key, tempted, did, held }) {
 }
 
 export async function hostOp(kv, { code, hostKey, op, gid, secs }) {
-  const s = await loadState(kv, code); if (!isHost(s, hostKey)) fail("not_host", "Only the host screen can do that.");
+  const s = await loadState(kv, code); if (!isHost(s, hostKey)) fail("not_host", "Only the host screen can do that."); useSeed(s.seed);
   const save = (extra = []) => touch(kv, code, [["SET", K(code, "state"), JSON.stringify(s), "EX", TTL], ...extra]);
   if (op === "start") { if (s.phase !== "lobby") fail("bad_op", "Already started."); s.phase = "news"; s.q = 0; await save(); }
   else if (op === "trade") { if (s.phase !== "news") fail("bad_op", "Show the news first."); s.phase = "trade"; s.secs = Math.max(30, Math.min(900, +secs || 180)); s.opened = Date.now(); await save(); }
@@ -174,7 +175,7 @@ export async function hostOp(kv, { code, hostKey, op, gid, secs }) {
 
 export async function dispatch(kv, action, p) {
   if (action === "ping") { await kv([["GET", "ht:ping"]]); return { ok: true }; }
-  if (action === "create") return createGame(kv);
+  if (action === "create") return createGame(kv, p);
   if (action === "state") return getState(kv, p);
   if (action === "join") return join(kv, p);
   if (action === "pledge") return pledge(kv, p);
