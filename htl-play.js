@@ -208,7 +208,7 @@ function renderTrade() {
 function marketTab(s) {
   const qq = q(), card = k => {
     const a = D.A[k], p = S.price(k, qq), off = !S.tradable(k, qq), c = chg(k, qq), pe = S.pe(k, qq), dy = S.divYield(k, qq), own = s.h[k];
-    if (off) return `<div class="htl-a off"><div class="t"><span class="tk">${k}</span><span class="pr">IPO Q${a.ipo}</span></div><div class="nm">${esc(a.name)}</div><div class="mini">Not listed yet</div></div>`;
+    if (off) return `<div class="htl-a off"><div class="t"><span class="tk">${k}</span><span class="pr">Lists Q${a.ipo}</span></div><div class="nm">${esc(a.name)}</div><div class="mini">Not listed yet</div></div>`;
     return `<button class="htl-a ${own ? "own" : ""}" data-k="${k}"><div class="t"><span class="tk">${k}</span><span class="pr">${money(p, true)}</span></div>
       <div class="nm">${esc(a.name)} · ${esc(a.sector)}</div>
       <div class="mini">${qq ? `<span class="${cls(c)}">Qtr <b>${pct(c)}</b></span>` : ""}<span>6-mo <b class="${cls(S.mom(k, qq))}">${pct(S.mom(k, qq), 0)}</b></span>${a.kind === "co" ? `<span>P/E <b>${pe == null ? "none" : pe.toFixed(1)}</b></span><span>Moat <b>${esc(a.moat)}</b></span>` : ""}${dy ? `<span>Yield <b>${dy.toFixed(1)}%</b></span>` : ""}</div>

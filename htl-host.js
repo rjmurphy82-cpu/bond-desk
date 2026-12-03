@@ -27,7 +27,7 @@ function renderMenu(msg = "") {
         <button class="btn big" id="mResume">Resume</button></div></div>` : ""}
     <div class="card ${live ? "" : "dark"}"><div class="label">Make a pledge. Keep it for 3 years.</div>
       <h2 style="font-size:${live ? 30 : 44}px;line-height:1.05;margin:4px 0 10px">Can you stick to your investing strategy when the market tests you?</h2>
-      <div style="font-size:18px;line-height:1.5">Each student pledges to one of 8 great investors (Graham, Buffett, Lynch, Fisher, Templeton, Bogle, All Weather, Livermore), sets 3 dials, and signs. Then 3 years of a fictional market in about 30 minutes: 12 quarters, 16 investments, breaking news read aloud, a Fear and Greed meter, an IPO mania, a crash, and a fraud. <b>Students are graded on discipline, not returns.</b></div>
+      <div style="font-size:18px;line-height:1.5">Each student pledges to one of 8 great investors (Graham, Buffett, Lynch, Fisher, Templeton, Bogle, All Weather, Livermore), sets 3 dials, and signs. Then 3 years of a fictional market in about 30 minutes: 12 quarters, 24 investments, breaking news read aloud, a Fear and Greed meter, an IPO mania, a crash, and a fraud. <b>Students are graded on discipline, not returns.</b></div>
       <div class="actions" style="justify-content:flex-start"><button class="btn ${live ? "dk" : "big"}" id="newGame">${live ? "End it &amp; start a new game" : "Start a new game"}</button></div>
       ${msg ? `<div class="err">${esc(msg)}</div>` : ""}</div>
     <div class="card"><div class="label">How a class period runs (85 minutes)</div>
@@ -117,7 +117,7 @@ function archMix() {
 
 /* ---------- news ---------- */
 function marketStrip(q) {
-  return `<div class="mkt">${D.ORDER.map(k => { const p = S.price(k, q); if (p == null) return `<div><b>${k}</b><span class="small">IPO Q${D.A[k].ipo}</span></div>`; const c = chg(k, q); return `<div><b>${k}</b><span>${money(p, true)} <span class="${cls(c)}">${q ? pct(c, 0) : ""}</span></span></div>`; }).join("")}</div>`;
+  return `<div class="mkt">${D.ORDER.map(k => { const p = S.price(k, q); if (p == null) return `<div><b>${k}</b><span class="small">Lists Q${D.A[k].ipo}</span></div>`; const c = chg(k, q); return `<div><b>${k}</b><span>${money(p, true)} <span class="${cls(c)}">${q ? pct(c, 0) : ""}</span></span></div>`; }).join("")}</div>`;
 }
 function renderNews() {
   const q = G.q, sc = D.Q[q], hx = q ? chg("HX500", q) : null, yearEnd = q === 4 || q === 8;

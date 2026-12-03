@@ -19,7 +19,7 @@ function back2(k, q) {
   return null;
 }
 export const mom = (k, q) => { const p = price(k, q), b = back2(k, q); return p != null && b ? (p / b - 1) * 100 : null; };
-export const highTo = (k, q) => { let m = 0; for (let i = 0; i <= q; i++) if (P[k][i] != null) m = Math.max(m, P[k][i]); return m; };
+export const highTo = (k, q) => { let m = PRE[k] ? Math.max(...PRE[k]) : 0; for (let i = 0; i <= q; i++) if (P[k][i] != null) m = Math.max(m, P[k][i]); return m; }; // includes the 6 months before the game
 export const fromHigh = (k, q) => { const h = highTo(k, q), p = price(k, q); return h && p != null ? (p / h - 1) * 100 : null; };
 
 const EPSV = 1e-6;
@@ -79,7 +79,7 @@ export function dialsOf(pl) {
   for (const [key, , mn, mx, , def] of a.dials) { const v = pl.dials && isNum(+pl.dials[key]) ? +pl.dials[key] : def; d[key] = Math.min(mx, Math.max(mn, v)); }
   return d;
 }
-const stockShare = (st, q) => { const s = posVal(st, "HX500", q), b = posVal(st, "HXBD", q); return s + b > 0 ? s / (s + b) * 100 : null; };
+const stockShare = (st, q) => { const s = posVal(st, "HX500", q) + posVal(st, "HXIN", q), b = posVal(st, "HXBD", q); return s + b > 0 ? s / (s + b) * 100 : null; };
 const share = (st, k, q) => { const v = value(st, q); return v > 0 ? posVal(st, k, q) / v * 100 : 0; };
 const cashPct = (st, q) => { const v = value(st, q); return v > 0 ? st.cash / v * 100 : 100; };
 const nHold = st => Object.keys(st.h).length;
@@ -179,16 +179,15 @@ function tradeIssues(pl, d, t, before, after, ctx) {
   }
   if (arch === "templeton") {
     if (buy) {
-      if (q === 0) { if (k !== "HX500") out.push(`your opening portfolio is cash and HX500 only`); }
-      else { const fh = fromHigh(k, q); if (!(fg(q) <= 25 || (fh != null && fh <= -d.drop + EPSV))) out.push(`bought ${k} only ${f1(-(fh || 0))}% below its high with Fear and Greed at ${fg(q)}`); }
+      const fh = fromHigh(k, q); if (!(fg(q) <= 25 || (fh != null && fh <= -d.drop + EPSV))) out.push(`bought ${k} only ${f1(-(fh || 0))}% below its high with Fear and Greed at ${fg(q)}`);
     }
     if (fg(q) > 60 && cashPct(after, q) < d.cash - 0.05) out.push(`cash at ${f1(cashPct(after, q))}% with Fear and Greed above 60; your floor is ${d.cash}%`);
   }
   if (arch === "bogle") {
-    if (k !== "HX500" && k !== "HXBD") out.push(`${k} isn't HX500 or HXBD`);
+    if (!["HX500", "HXIN", "HXBD"].includes(k)) out.push(`${k} isn't one of your index funds (HX500, HXIN, HXBD)`);
     else if (!ctx.allowedQ) out.push(`traded in Q${q}, which isn't a paycheck, rebalance or drift quarter`);
   }
-  if (arch === "allweather" && buy && !["HX500", "HXBD", "GOLD", "OKRG"].includes(k)) out.push(`${k} isn't on your All Weather list`);
+  if (arch === "allweather" && buy && !["HX500", "HXIN", "HXBD", "GOLD", "HXCM", "OKRG"].includes(k)) out.push(`${k} isn't on your All Weather list`);
   if (arch === "livermore" && buy) {
     const m = mom(k, q);
     if (m == null || m < d.up - EPSV) out.push(`${k} was up only ${f1(m || 0)}% over 6 months; your rule is ${d.up}%`);
@@ -342,4 +341,13 @@ export function classPreds(players, upto = 11) {
     rows.push({ q, up, down, call, act, right: call ? call === act : null });
   }
   return rows;
+}
+
+// Would a small buy of k in quarter q follow this pledge (starting from an all-cash portfolio)? Used by the scenario audit.
+export function buyIssues(arch, k, q, dials = {}) {
+  const pl = { arch, dials }, d = dialsOf(pl), before = blank();
+  for (let i = 1; i <= q; i++) startQuarter(before, i);
+  if (!tradable(k, q)) return ["not listed"];
+  const t = { q, a: k, side: "buy", amt: 500 }, after = clone(before); applyTrade(after, t);
+  return tradeIssues(pl, d, t, before, after, { year: {}, allowedQ: true });
 }
