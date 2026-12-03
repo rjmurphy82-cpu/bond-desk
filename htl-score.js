@@ -20,6 +20,11 @@ function back2(k, q) {
 }
 export const mom = (k, q) => { const p = price(k, q), b = back2(k, q); return p != null && b ? (p / b - 1) * 100 : null; };
 export const highTo = (k, q) => { let m = PRE[k] ? Math.max(...PRE[k]) : 0; for (let i = 0; i <= q; i++) if (P[k][i] != null) m = Math.max(m, P[k][i]); return m; }; // includes the 6 months before the game
+// The quarter the high was set (-1 = before the game) and how earnings have changed since then.
+export function highQ(k, q) { let m = PRE[k] ? Math.max(...PRE[k]) : -1, at = -1; for (let i = 0; i <= q; i++) if (P[k][i] != null && P[k][i] >= m) { m = P[k][i]; at = i; } return at; }
+export const epsSinceHigh = (k, q) => { if (!EPS[k] || A[k].kind !== "co") return null; const h = highQ(k, q), e0 = EPS[k][Math.max(0, h)], e1 = EPS[k][q]; return e0 > 0 && e1 != null ? (e1 / e0 - 1) * 100 : null; };
+// Fear gap: how many points more the price fell than the profits did. Big gap = the crowd overreacted.
+export const fearGap = (k, q) => { const ph = fromHigh(k, q), eh = epsSinceHigh(k, q); return ph == null || eh == null ? null : eh - ph; };
 export const fromHigh = (k, q) => { const h = highTo(k, q), p = price(k, q); return h && p != null ? (p / h - 1) * 100 : null; };
 
 const EPSV = 1e-6;
@@ -180,6 +185,10 @@ function tradeIssues(pl, d, t, before, after, ctx) {
   if (arch === "templeton") {
     if (buy) {
       const fh = fromHigh(k, q); if (!(fg(q) <= 25 || (fh != null && fh <= -d.drop + EPSV))) out.push(`bought ${k} only ${f1(-(fh || 0))}% below its high with Fear and Greed at ${fg(q)}`);
+      if (k === "PCOIN") out.push(`PrairieCoin has no profits, so there's no way to tell if the crowd overreacted`);
+      else if (a.kind === "co") { const e = eps(k, q), gap = fearGap(k, q);
+        if (e == null || e <= 0) out.push(`${k} has no profits, so its drop could be permanent`);
+        else if (gap == null || gap < d.gap - EPSV) out.push(`${k}'s price fell ${f1(-(fh || 0))}% but its profits fell too (${f1(epsSinceHigh(k, q) || 0)}%), a fear gap of only ${f1(gap || 0)} points; your rule needs ${d.gap}`); }
     }
     if (fg(q) > 60 && cashPct(after, q) < d.cash - 0.05) out.push(`cash at ${f1(cashPct(after, q))}% with Fear and Greed above 60; your floor is ${d.cash}%`);
   }
@@ -210,7 +219,7 @@ function tagValid(pl, d, why, t, before, reqs) {
     case "peg": return buy && g != null && g <= d.peg + EPSV;
     case "pegsell": return !buy && (g == null || g > d.sellpeg);
     case "growth": return buy && (A[k].growth || 0) >= 20 && e != null && e > 0;
-    case "fear": return buy && (fg(q) <= 25 || (fromHigh(k, q) || 0) <= -d.drop + EPSV);
+    case "fear": return buy && (fg(q) <= 25 || (fromHigh(k, q) || 0) <= -d.drop + EPSV) && k !== "PCOIN" && (A[k].kind !== "co" || ((eps(k, q) || 0) > 0 && (fearGap(k, q) ?? -1e9) >= d.gap - EPSV));
     case "momentum": return buy && (mom(k, q) || -1e9) >= d.up - EPSV;
     case "stop": return !buy && trig("stop:" + k);
     case "rebalance": return (pl.arch === "bogle" || pl.arch === "allweather") && (q === 0 || isRebQ(d, q) || reqs.some(r => r.kind === "bogleReb" || r.kind === "awReb"));

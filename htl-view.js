@@ -41,7 +41,9 @@ export function spark(k, q, { w = 260, h = 70, big = false, label = true } = {})
 // One row of the stat card grid
 export function statList(k, q) {
   const a = D.A[k], p = S.price(k, q), e = S.eps(k, q), pe = S.pe(k, q), g = S.peg(k, q), dy = S.divYield(k, q), m = S.mom(k, q), fh = S.fromHigh(k, q);
+  const eh = S.epsSinceHigh(k, q);
   const rows = [["Price", money(p, true)], ["This quarter", pct(chg(k, q))], ["6-month change", pct(m)], ["Below its high", fh != null && fh < -0.05 ? pct(fh) : "At its high"]];
+  if (a.kind === "co" && fh != null && fh < -0.05) rows.push(["Profits since that high", eh == null ? "No profits" : pct(eh)]);
   if (a.kind === "co") rows.push(["EPS (annual)", e == null ? "n/a" : (e < 0 ? "-$" + Math.abs(e).toFixed(2) + " (loss)" : "$" + e.toFixed(2))], ["P/E", pe == null ? "None (no profit)" : pe.toFixed(1)], ["Expected growth", a.growth ? a.growth + "%" : "n/a"], ["PEG", g == null ? "n/a" : g.toFixed(2)], ["Moat", a.moat], ["Debt", a.debt]);
   rows.push(["Dividend yield", dy ? dy.toFixed(1) + "%" : "None"]);
   if (a.book) rows.push(["Price / book", (p / a.book).toFixed(2)]);
