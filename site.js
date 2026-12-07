@@ -7,6 +7,7 @@
     { group: "Unit 7: Investment Theory" },
     { href: "/htl", ch: "7", label: "Hold the Line", page: "htl" },
     { href: "/legends-live", ch: "7", label: "Legends Live", page: "legends-live" },
+    { href: "/theory-live", ch: "7", label: "Theory Live", page: "theory-live" },
     { href: "/backtest", ch: "7", label: "The Backtest Lab", page: "backtest" },
     { group: "Unit 5: Derivatives" },
     { sub: "Live class games" },
