@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Backtest Lab | District 214 Finance &amp; Investing</title>
+<meta name="description" content="Test your own investing theory on 10 years of real market data and compare it with simply holding the S&P 500.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+.wrap{max-width:1100px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.lbl{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--redtext);margin-bottom:6px}
+.step{font-family:var(--display);font-weight:600;font-size:21px;margin:0 0 8px}
+.step b{display:inline-block;background:var(--red);color:#fff;border-radius:50%;width:28px;height:28px;text-align:center;line-height:28px;font-size:16px;margin-right:8px}
+.hint{color:var(--muted);font-size:15px;margin:-4px 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input.f,select.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+input.f:focus,select.f:focus{border-color:var(--red);outline:none}
+input.num{width:84px;text-align:right}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.chipb{text-align:left;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--paper)}
+.chipb b{display:block;font-size:16px}.chipb span{font-size:13.5px;color:var(--muted)}.chipb .tk{font-family:var(--display);color:var(--redtext);font-size:14px;letter-spacing:.04em}
+.chipb.on{border-color:var(--red);background:var(--redsoft)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{border:2px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);text-align:left}
+.seg button b{display:block;font-family:var(--display);font-size:18px}.seg button span{font-size:14px;color:var(--muted)}.seg button.on{border-color:var(--red);background:var(--redsoft)}
+@media(max-width:700px){.seg{grid-template-columns:1fr}}
+.rule{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.rule>.k{font-family:var(--display);font-weight:600;color:var(--redtext);letter-spacing:.05em}
+.rule .sent{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:17px}
+@media(max-width:700px){.rule{grid-template-columns:1fr}}
+.wt{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;max-width:460px}
+.sum{font-weight:700}.sum.bad{color:var(--bad)}.sum.good{color:var(--good)}
+.ex{display:flex;gap:8px;flex-wrap:wrap}.ex button{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;font-size:15px}
+.go{width:100%;font-size:22px;padding:14px}
+.err{background:var(--badsoft);color:var(--bad);border-radius:10px;padding:10px 14px;font-weight:600;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.card{border-radius:12px;padding:14px 16px;background:var(--paper);border:1px solid var(--line)}
+.card.dk{background:#111;color:#fff;border-color:#111}.card .k{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.card .v{font-family:var(--display);font-weight:600;font-size:38px;line-height:1.1}.card .s{font-size:14.5px;opacity:.85}
+.pos{color:var(--good)}.neg{color:var(--bad)}.card.dk .pos{color:#7EE2A0}.card.dk .neg{color:#FF8A99}
+.verdict{font-family:var(--display);font-size:26px;font-weight:600;margin:0 0 10px}
+.chartbox{background:#fff;border-radius:10px;padding:8px;color:#111}
+.res{width:100%;border-collapse:collapse;font-size:15.5px}.res td,.res th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.res th{font-family:var(--display);font-weight:600;font-size:13.5px;text-transform:uppercase;letter-spacing:.04em}.res .r{text-align:right;font-variant-numeric:tabular-nums}
+.pred td:last-child{font-weight:700}
+.debrief li{margin-bottom:8px;font-size:17px}
+details summary{cursor:pointer;font-weight:700}
+.note{font-size:13.5px;color:var(--muted);margin-top:6px}
+.legend{display:flex;gap:16px;font-size:14px;margin:4px 0 0 6px;color:#333}.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+@media print{.shell .side,.no-print,#form{display:none!important}.panel{break-inside:avoid}}
+</style>
+</head>
+<body data-page="backtest">
+<div class="shell">
+  <main class="main"><div class="inner"><div class="wrap">
+    <div class="crumb"><a href="/#unit7">Unit 7: Investment Theory</a> / Build Your Own Theory</div>
+    <h1>The Backtest Lab</h1>
+    <p class="lede">Type in the rules from your Build Your Own Theory sheet. The lab runs them month by month on the last 10 years of real market data and compares them with simply holding the S&amp;P 500.</p>
+    <div id="form"></div>
+    <div id="out"></div>
+  </div></div></main>
+</div>
+<script src="/site.js"></script>
+<script type="module">
+import { FUNDS, MEASURES, EXAMPLES, CASH, BENCH, START, run } from "/bt-engine.js";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+const pc = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d) + "%";
+const cls = v => v >= 0 ? "pos" : "neg";
+const FAMS = ["Value", "Growth", "Momentum", "Contrarian", "Index", "Balanced", "A mix of two"];
+const MOS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const mon = m => MOS[+m.slice(5) - 1] + " " + m.slice(0, 4);
+const KEY = "d214-backtest-v1";
+const blank = () => ({ name: "", fam: "", assets: ["SPY"], custom: "", kind: "", mix: { w: { SPY: 100 }, cash: 0, reb: "year", band: 0 },
+  rules: { buy: { m: "t6", dir: "above", n: 10 }, sell: { m: "gain", dir: "above", n: 50 }, sellOn: false, stop: "", each: 25, max: 25, cash: 0, idle: "cash", check: "month" }, pred: { beat: "", dd: "", trades: "" } });
+let st = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mix && s.rules) return s; } catch (e) {} return blank(); })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const customList = () => [...new Set(st.custom.toUpperCase().split(/[\s,]+/).filter(Boolean))].slice(0, 4);
+const allAssets = () => [...st.assets, ...customList().filter(t => !st.assets.includes(t))];
+const nameOf = T => (FUNDS.find(f => f[0] === T) || [T, T])[1];
+let lastData = null;
+
+function mSel(id, v, sell) { return `<select class="f" id="${id}">${Object.entries(MEASURES).filter(([k]) => sell || k !== "gain").map(([k, [l]]) => `<option value="${k}" ${v === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`; }
+const dSel = (id, v) => `<select class="f" id="${id}"><option value="above" ${v === "above" ? "selected" : ""}>above</option><option value="below" ${v === "below" ? "selected" : ""}>below</option></select>`;
+const opt = (v, cur, l) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${l}</option>`;
+
+function renderForm() {
+  const A = allAssets(), r = st.rules, mx = st.mix;
+  const wsum = A.reduce((s, T) => s + (+mx.w[T] || 0), 0) + (+mx.cash || 0);
+  $("#form").innerHTML = `
+  <div class="panel no-print"><div class="lbl">Want to see how it works first?</div><div class="ex">${Object.entries(EXAMPLES).map(([k, e]) => `<button data-ex="${k}">${esc(e.name)}</button>`).join("")}<button data-ex="clear">Start blank</button></div>
+    <div class="note">Examples fill in the form. Change anything you like, then run it.</div></div>
+  <div class="panel"><div class="step"><b>1</b>Name your theory</div>
+    <div class="row"><input class="f" id="nm" placeholder="The ________ Strategy" value="${esc(st.name)}" maxlength="40" style="flex:1;min-width:220px">
+    <select class="f" id="fam"><option value="">Family...</option>${FAMS.map(f => opt(f, st.fam, f)).join("")}</select></div></div>
+  <div class="panel"><div class="step"><b>2</b>What can you own?</div><div class="hint">Tap to choose. Fewer is easier to test.</div>
+    <div class="chips">${FUNDS.map(([T, n, d]) => `<button class="chipb ${st.assets.includes(T) ? "on" : ""}" data-a="${T}"><span class="tk">${T}</span><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><label for="cu" style="font-weight:600">Specific companies (up to 4 ticker symbols):</label><input class="f" id="cu" placeholder="AAPL, KO, NVDA" value="${esc(st.custom)}" style="flex:1;min-width:180px"></div>
+    <div class="note">Uninvested cash always earns the Treasury bill rate.</div></div>
+  <div class="panel"><div class="step"><b>3</b>What kind of theory is it?</div>
+    <div class="seg"><button data-k="mix" class="${st.kind === "mix" ? "on" : ""}"><b>A mix I hold</b><span>Set target percentages and rebalance on a schedule. Index and balanced theories.</span></button>
+    <button data-k="rules" class="${st.kind === "rules" ? "on" : ""}"><b>Buy and sell rules</b><span>Buy and sell when a measure crosses a number. Momentum, contrarian, value-style theories.</span></button></div>
+  ${st.kind === "mix" ? `<div style="margin-top:14px"><div class="lbl">Target mix</div><div class="wt">${A.map(T => `<label for="w_${T}">${esc(nameOf(T))} <span class="note">(${T})</span></label><span><input class="f num" id="w_${T}" data-w="${T}" type="number" min="0" max="100" value="${mx.w[T] ?? 0}"> %</span>`).join("")}
+      <label for="w_cash">Cash</label><span><input class="f num" id="w_cash" type="number" min="0" max="100" value="${mx.cash || 0}"> %</span></div>
+      <div class="sum ${wsum === 100 ? "good" : "bad"}" style="margin:8px 0 12px">Total: ${wsum}% ${wsum === 100 ? "✓" : "(must equal 100%)"}</div>
+      <div class="rule"><div class="k">REBALANCE</div><div class="sent">Bring it back to my targets <select class="f" id="reb">${opt("never", mx.reb, "never")}${opt("year", mx.reb, "once a year")}${opt("quarter", mx.reb, "every quarter")}${opt("month", mx.reb, "every month")}</select></div></div>
+      <div class="rule"><div class="k">DRIFT BAND</div><div class="sent">Also rebalance whenever an investment drifts more than <select class="f" id="band">${opt(0, mx.band, "never mind")}${opt(5, mx.band, "5 points")}${opt(10, mx.band, "10 points")}</select> from its target</div></div></div>` : ""}
+  ${st.kind === "rules" ? `<div style="margin-top:14px">
+      <div class="rule"><div class="k">BUY</div><div class="sent">I buy anything on my list when its ${mSel("bm", r.buy.m)} is ${dSel("bd", r.buy.dir)} <input class="f num" id="bn" type="number" value="${r.buy.n}"> %</div></div>
+      <div class="rule"><div class="k">SELL</div><div class="sent"><label><input type="checkbox" id="son" ${r.sellOn ? "checked" : ""}> I sell when its</label> ${mSel("sm", r.sell.m, true)} is ${dSel("sd", r.sell.dir)} <input class="f num" id="sn" type="number" value="${r.sell.n}"> %</div></div>
+      <div class="rule"><div class="k">STOP LOSS</div><div class="sent">I sell if it falls <input class="f num" id="stop" type="number" min="0" max="90" placeholder="none" value="${r.stop}"> % below its high since I bought it <span class="note">(leave blank for no stop)</span></div></div>
+      <div class="rule"><div class="k">HOW MUCH</div><div class="sent">I put <input class="f num" id="each" type="number" min="1" max="100" value="${r.each}"> % in each. No more than <input class="f num" id="max" type="number" min="1" max="100" value="${r.max}"> % in one. I keep <input class="f num" id="cash" type="number" min="0" max="100" value="${r.cash}"> % in cash.</div></div>
+      <div class="rule"><div class="k">IDLE MONEY</div><div class="sent">Money my rules don't use goes to <select class="f" id="idle">${opt("cash", r.idle, "cash (T-bill rate)")}${opt("SPY", r.idle, "the S&P 500 fund")}</select></div></div>
+      <div class="rule"><div class="k">HOW OFTEN</div><div class="sent">I check my rules every <select class="f" id="chk">${opt("month", r.check, "month")}${opt("quarter", r.check, "quarter")}${opt("year", r.check, "year")}</select> and only trade then <span class="note">(stop losses are checked every month)</span></div></div></div>` : ""}
+  </div>
+  <div class="panel"><div class="step"><b>4</b>Your predictions (from your sheet)</div>
+    <div class="row">Beat the S&amp;P 500? <select class="f" id="pb">${opt("", st.pred.beat, "pick")}${opt("yes", st.pred.beat, "Yes")}${opt("no", st.pred.beat, "No")}${opt("same", st.pred.beat, "About the same")}</select>
+    Worst drop <input class="f num" id="pd" type="number" min="0" max="100" value="${esc(st.pred.dd)}"> %  &nbsp; Trades <input class="f num" id="pt" type="number" min="0" value="${esc(st.pred.trades)}"></div></div>
+  <button class="btn go" id="runBtn">▶ Run my backtest on 10 years of real data</button><div id="msg"></div>`;
+  wire();
+}
+function readForm() {
+  const v = id => $("#" + id) ? $("#" + id).value : undefined;
+  st.name = v("nm") ?? st.name; st.fam = v("fam") ?? st.fam; st.custom = v("cu") ?? st.custom;
+  if (st.kind === "mix") { $$("[data-w]").forEach(i => st.mix.w[i.dataset.w] = +i.value || 0); st.mix.cash = +v("w_cash") || 0; st.mix.reb = v("reb"); st.mix.band = +v("band"); }
+  if (st.kind === "rules") { const r = st.rules; r.buy = { m: v("bm"), dir: v("bd"), n: +v("bn") }; r.sell = { m: v("sm"), dir: v("sd"), n: +v("sn") }; r.sellOn = $("#son").checked;
+    r.stop = v("stop"); r.each = +v("each") || 0; r.max = +v("max") || 0; r.cash = +v("cash") || 0; r.idle = v("idle"); r.check = v("chk"); }
+  st.pred = { beat: v("pb"), dd: v("pd"), trades: v("pt") }; save();
+}
+function wire() {
+  $$("#form input, #form select").forEach(el => el.onchange = () => { readForm(); if (el.dataset.w != null || el.id === "w_cash" || el.id === "cu") renderForm(); });
+  $$("[data-a]").forEach(b => b.onclick = () => { readForm(); const T = b.dataset.a; st.assets = st.assets.includes(T) ? st.assets.filter(x => x !== T) : [...st.assets, T]; save(); renderForm(); });
+  $$("[data-k]").forEach(b => b.onclick = () => { readForm(); st.kind = b.dataset.k; save(); renderForm(); });
+  $$("[data-ex]").forEach(b => b.onclick = () => {
+    const k = b.dataset.ex; if (k === "clear") { st = blank(); save(); $("#out").innerHTML = ""; return renderForm(); }
+    const e = EXAMPLES[k], keep = st.pred; st = blank(); st.pred = keep; st.name = e.name; st.kind = e.kind; st.assets = [...e.assets]; st.fam = { bogle: "Index", weather: "Balanced", trend: "Momentum", dip: "Contrarian" }[k];
+    if (e.kind === "mix") st.mix = { w: { ...e.mix.w }, cash: 0, reb: e.mix.reb, band: e.mix.band };
+    else st.rules = { ...e.rules, sell: e.rules.sell || { m: "gain", dir: "above", n: 50 }, sellOn: !!e.rules.sell, stop: e.rules.stop ?? "" };
+    save(); renderForm(); scrollTo({ top: $("#form").offsetTop, behavior: "smooth" });
+  });
+  $("#runBtn").onclick = go;
+}
+function problems() {
+  const A = allAssets(), out = [];
+  if (!A.length) out.push("Pick at least one investment in step 2.");
+  if (!st.kind) out.push("Pick what kind of theory it is in step 3.");
+  if (st.kind === "mix") { const s = A.reduce((t, T) => t + (+st.mix.w[T] || 0), 0) + (+st.mix.cash || 0); if (s !== 100) out.push(`Your target mix adds up to ${s}%. It needs to equal 100%.`); }
+  if (st.kind === "rules") { const r = st.rules; if (!(r.each > 0)) out.push("Set how much goes in each investment."); if (r.max < r.each) out.push("Your \"no more than\" limit is smaller than the amount you put in each."); if (r.cash >= 100) out.push("You can't keep 100% in cash."); if (!isFinite(r.buy.n)) out.push("Your buy rule needs a number."); if (r.stop !== "" && !(+r.stop > 0 && +r.stop < 100)) out.push("Your stop loss needs a number between 1 and 99, or leave it blank."); }
+  return out;
+}
+async function go() {
+  readForm(); const p = problems();
+  if (p.length) { $("#msg").innerHTML = `<div class="err">${p.map(esc).join("<br>")}</div>`; return; }
+  const A = allAssets(), need = [...new Set([...A, CASH, BENCH])];
+  $("#runBtn").disabled = true; $("#runBtn").textContent = "Getting 10 years of market data...";
+  try {
+    const r = await fetch("/api/bt?tickers=" + need.join(",")); const j = await r.json();
+    if (!r.ok) throw new Error(j.message || "Couldn't get the data.");
+    lastData = j;
+    const strat = st.kind === "mix" ? { kind: "mix", assets: A, mix: { w: { ...st.mix.w }, reb: st.mix.reb, band: st.mix.band } }
+      : { kind: "rules", assets: A, rules: { ...st.rules, sell: st.rules.sellOn ? st.rules.sell : null, stop: st.rules.stop === "" ? null : +st.rules.stop } };
+    const res = run(strat, j);
+    $("#msg").innerHTML = ""; renderResults(res, j, A);
+  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  $("#runBtn").disabled = false; $("#runBtn").textContent = "▶ Run my backtest on 10 years of real data";
+}
+
+function chart(res) {
+  const W = 1000, H = 340, pl = 64, pr = 16, pt = 14, pb = 34, all = [...res.values, ...res.bench], lo = Math.min(...all) * 0.95, hi = Math.max(...all) * 1.03;
+  const x = i => pl + i / (res.values.length - 1) * (W - pl - pr), y = v => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+  const path = v => v.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p).toFixed(1)).join("");
+  const ticks = []; const step = (hi - lo) > 30000 ? 10000 : (hi - lo) > 12000 ? 5000 : 2000; for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t);
+  const yrs = res.months.map((m, i) => [m, i]).filter(([m]) => m.endsWith("-01"));
+  const i0 = res.months.indexOf(res.ddFrom), i1 = res.months.indexOf(res.ddTo);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Growth of $10,000: your theory vs. the S&P 500">
+    ${i1 > i0 ? `<rect x="${x(i0)}" y="${pt}" width="${x(i1) - x(i0)}" height="${H - pt - pb}" fill="#B3261E" opacity=".08"/><text x="${(x(i0) + x(i1)) / 2}" y="${pt + 14}" font-size="12" text-anchor="middle" fill="#B3261E" font-family="Arial">worst drop</text>` : ""}
+    ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="#e5e5e5"/><text x="${pl - 8}" y="${y(t) + 4}" font-size="12" text-anchor="end" fill="#666" font-family="Arial">$${(t / 1000).toFixed(0)}k</text>`).join("")}
+    ${yrs.map(([m, i]) => `<text x="${x(i)}" y="${H - 12}" font-size="12" text-anchor="middle" fill="#666" font-family="Arial">${m.slice(0, 4)}</text>`).join("")}
+    <line x1="${pl}" x2="${W - pr}" y1="${y(START)}" y2="${y(START)}" stroke="#999" stroke-dasharray="4 4"/>
+    <path d="${path(res.bench)}" fill="none" stroke="#9A9A9A" stroke-width="2.5"/>
+    <path d="${path(res.values)}" fill="none" stroke="#C1102F" stroke-width="3.5"/>
+    <text x="${x(res.values.length - 1) - 4}" y="${y(res.values.at(-1)) - 8}" font-size="13" font-weight="700" text-anchor="end" fill="#C1102F" font-family="Arial">${money(res.end)}</text>
+    <text x="${x(res.bench.length - 1) - 4}" y="${y(res.bench.at(-1)) + (res.bench.at(-1) > res.values.at(-1) ? -8 : 18)}" font-size="13" text-anchor="end" fill="#666" font-family="Arial">${money(res.b.end)}</text></svg>
+    <div class="legend"><span><i style="background:#C1102F"></i>${esc(st.name || "My theory")}</span><span><i style="background:#9A9A9A"></i>Just holding the S&amp;P 500</span></div>`;
+}
+function renderResults(res, data, A) {
+  const diff = res.end - res.b.end, beat = Math.abs(diff) < res.b.end * 0.03 ? "same" : diff > 0 ? "yes" : "no";
+  const verdict = { yes: `Your theory beat the S&P 500 by ${money(diff)}.`, no: `The S&P 500 beat your theory by ${money(-diff)}.`, same: "Your theory finished about even with the S&P 500." }[beat];
+  const p = st.pred, predRows = [["Beat the S&P 500?", { yes: "Yes", no: "No", same: "About the same" }[p.beat] || "–", { yes: "Yes", no: "No", same: "About the same" }[beat]],
+    ["Worst drop", p.dd !== "" && p.dd != null ? p.dd + "%" : "–", res.dd.toFixed(0) + "%"], ["Number of trades", p.trades !== "" && p.trades != null ? p.trades : "–", res.trades]];
+  const yr = res.yearly.map((y, k) => [y, res.b.yearly[k]]);
+  $("#out").innerHTML = `
+  <div class="panel"><div class="lbl">Results · ${esc(mon(res.months[0]))} to ${esc(mon(res.months.at(-1)))}${data.mock ? " · SAMPLE DATA" : ""}</div>
+    <div class="verdict">${esc(st.name || "Your theory")}: ${esc(verdict)}</div>
+    <div class="cards">
+      <div class="card dk"><div class="k">Your $10,000 became</div><div class="v">${money(res.end)}</div><div class="s"><span class="${cls(res.total)}">${pc(res.total, 0)}</span> total · ${pc(res.cagr)} a year</div></div>
+      <div class="card"><div class="k">S&amp;P 500 $10,000 became</div><div class="v">${money(res.b.end)}</div><div class="s"><span class="${cls(res.b.total)}">${pc(res.b.total, 0)}</span> total · ${pc(res.b.cagr)} a year</div></div>
+      <div class="card"><div class="k">Worst drop</div><div class="v neg">−${res.dd.toFixed(0)}%</div><div class="s">${esc(mon(res.ddFrom))} to ${esc(mon(res.ddTo))} · S&amp;P 500: −${res.b.dd.toFixed(0)}%</div></div>
+      <div class="card"><div class="k">Trades</div><div class="v">${res.trades}</div><div class="s">${res.start ? `after the ${res.start} opening buys · ` : ""}invested ${res.invested.toFixed(0)}% of the time</div></div></div>
+    <div class="chartbox">${chart(res)}</div>
+    ${res.skipped.length ? `<div class="err">No data found for ${esc(res.skipped.join(", "))}. Those were left out. Check the ticker symbols.</div>` : ""}
+    <div class="note">${esc(data.source)}. Prices include dividends, reinvested. Trades happen at month-end closes with no fees or taxes. Past results don't predict future returns.</div></div>
+  <div class="cols" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+    <div class="panel"><div class="lbl">Year by year</div><table class="res"><tr><th>Year</th><th class="r">Your theory</th><th class="r">S&amp;P 500</th></tr>
+      ${yr.map(([a, b]) => `<tr><td>${a.y}${a.part ? " <span class='note'>(part)</span>" : ""}</td><td class="r ${cls(a.r)}">${pc(a.r)}</td><td class="r ${cls(b.r)}">${pc(b.r)}</td></tr>`).join("")}</table>
+      <div class="note">Best full year: ${res.best ? `${res.best.y} (${pc(res.best.r)})` : "–"} · Worst full year: ${res.worst ? `${res.worst.y} (${pc(res.worst.r)})` : "–"}</div></div>
+    <div class="panel"><div class="lbl">Your predictions vs. what happened</div><table class="res pred"><tr><th></th><th>You said</th><th>Actual</th></tr>${predRows.map(([a, b, c]) => `<tr><td>${a}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</table>
+      <div class="lbl" style="margin-top:16px">Debrief</div><ol class="debrief">
+        <li>Look at your worst drop (−${res.dd.toFixed(0)}%, ${esc(mon(res.ddFrom))} to ${esc(mon(res.ddTo))}). Would you really have followed your rules through it? What would have tempted you?</li>
+        <li>Did your theory beat just holding the S&amp;P 500? If yes, was it skill, or luck in these 10 years? If no, what did it give you instead (smaller drops, less worry)?</li>
+        <li>Your rules made ${res.trades} trades. Real trades cost fees and taxes. Would that change your answer to #2?</li>
+        <li>Change ONE number in your rules and run it again. What happened? What does that tell you about trusting a backtest?</li></ol></div></div>
+  <div class="panel"><details><summary>Every trade your rules made (${res.log.length})</summary><table class="res" style="margin-top:8px"><tr><th>Month</th><th>Action</th><th>Investment</th><th class="r">Amount</th><th>Why</th></tr>
+    ${res.log.map(t => `<tr><td>${esc(mon(t.m))}</td><td>${t.act}</td><td><b>${esc(t.T)}</b> ${esc(nameOf(t.T) === t.T ? "" : nameOf(t.T))}</td><td class="r">${money(t.amt)}</td><td>${esc(t.why === "start" ? "opening portfolio" : t.why)}</td></tr>`).join("")}</table></details>
+    <div class="actions no-print" style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end"><button class="btn" onclick="window.print()">Print my results</button></div></div>`;
+  $("#out").scrollIntoView({ behavior: "smooth" });
+}
+renderForm();
+</script>
+</body>
+</html>
