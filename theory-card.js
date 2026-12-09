@@ -43,7 +43,7 @@ export function cardHTML(c) {
     <div class="tc-body"><div class="tc-col">
       <div class="tc-h">I believe</div><div class="tc-quote">"${esc(c.belief)}"</div>
       ${c.leftOut ? `<div class="tc-h">What I'm leaving out from ${esc((c.legends && c.legends.length ? c.legends : [c.legend || "the legend"]).map(l => l.split(" ").pop()).join(" and "))}</div><div style="font-size:16px">${esc(c.leftOut)}</div>` : ""}
-      <div class="tc-h">What I can own</div><div class="tc-own">${c.own.map(([T, n]) => `<span><b>${esc(T)}</b>${esc(n === T ? "" : n)}</span>`).join("")}<span><b>$</b>Cash</span></div>
+      <div class="tc-h">What I can own</div><div class="tc-own">${c.own.map(([T, n]) => `<span><b>${esc(T)}</b>${esc(n === T ? "" : n)}</span>`).join("")}<span><b>$</b>Money market</span></div>
       <div class="tc-h">My pledge</div><div class="tc-pledge"><b>I will never</b> ${esc(c.never)}<br><b>even if</b> ${esc(c.evenIf)}</div></div>
     <div class="tc-col"><div class="tc-h">My rules</div>${c.rules.map(([k, t]) => `<div class="tc-rule"><b>${esc(k)}</b><span>${esc(t)}</span></div>`).join("")}
       <div class="tc-h">Stress test: what my rules say</div><div class="tc-stress">${STRESS_SHORT.map((q, i) => `<div><i>${q}</i> ${esc(c.stress[i] || "(not answered)")}</div>`).join("")}</div></div></div>

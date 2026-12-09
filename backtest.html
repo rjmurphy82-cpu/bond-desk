@@ -54,6 +54,11 @@ details summary{cursor:pointer;font-weight:700}
 .prog{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.prog button{border:0;background:var(--gray);border-radius:8px;padding:6px 10px;font-weight:700;font-size:14px}.prog button.on{background:var(--red);color:#fff}.prog button.done{background:var(--goodsoft);color:var(--good)}
 textarea.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;min-height:64px;resize:vertical}
 .field{margin:10px 0}
+.bwrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}.bwrap>.panel{margin-bottom:0}.ccol{position:sticky;top:12px;font-size:15px}
+@media(max-width:980px){.bwrap{grid-template-columns:1fr}.ccol{position:static}}
+.ccsum{display:flex;gap:10px;flex-wrap:wrap;font-weight:700;font-size:14px;margin-bottom:8px}.cch{font-family:var(--display);font-weight:600;font-size:17px;margin:12px 0 4px;border-top:1px solid var(--line);padding-top:8px}
+.cci{display:grid;grid-template-columns:20px 1fr;gap:6px;padding:5px 8px;border-radius:8px;margin:4px 0;line-height:1.35}.cci b{font-size:15px}
+.c-ok{color:var(--good)}.c-warn{color:#8A5A00}.c-bad{color:var(--bad)}.cci.c-ok{background:var(--goodsoft);color:inherit}.cci.c-ok b{color:var(--good)}.cci.c-warn{background:#FFF4D6;color:inherit}.cci.c-warn b{color:#8A5A00}.cci.c-bad{background:var(--badsoft);color:inherit}.cci.c-bad b{color:var(--bad)}
 .prin{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}.princ{background:var(--redsoft);border-radius:10px;padding:10px 14px}.princ ol{margin:4px 0 0;padding-left:22px;font-size:15.5px;line-height:1.4}.princ li{margin:3px 0}.field>label{display:block;font-weight:700;margin-bottom:4px}
 .nav2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 .stressq{font-weight:700;margin:12px 0 4px}
@@ -112,7 +117,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const customList = () => [...new Set(String(st.custom).toUpperCase().split(/[\s,]+/).filter(Boolean))].slice(0, 4);
 const allAssets = () => [...st.assets, ...customList().filter(t => !st.assets.includes(t))];
 const nameOf = T => (FUNDS.find(f => f[0] === T) || [T, T])[1];
-let lastData = null;
+let lastData = null, cashRate = null;
+const cashNow = () => cashRate != null ? `, about <b>${cashRate.toFixed(1)}% a year right now</b>` : "";
+fetch("/api/bt?tickers=BIL").then(r => r.ok ? r.json() : null).then(j => { const t = j && j.series && j.series.BIL && j.series.BIL.tr; if (!t || t.length < 4) return;
+  cashRate = (Math.pow(t.at(-1) / t.at(-4), 4) - 1) * 100; if (st.view === "build" && (st.step === 2 || st.step === 3)) renderBuild(); }).catch(() => {});
 
 function mSel(id, v, sell) { return `<select class="f" id="${id}">${Object.entries(MEASURES).filter(([k]) => sell || k !== "gain").map(([k, [l]]) => `<option value="${k}" ${v === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`; }
 const dSel = (id, v) => `<select class="f" id="${id}"><option value="above" ${v === "above" ? "selected" : ""}>above</option><option value="below" ${v === "below" ? "selected" : ""}>below</option></select>`;
@@ -143,13 +151,13 @@ function stepBody(n) {
   if (n === 2) return `<div class="hint">Check everything your theory is allowed to buy. Fewer is easier to test.</div>
     <div class="chips">${FUNDS.map(([T, nm, d]) => `<button class="chipb ${st.assets.includes(T) ? "on" : ""}" data-a="${T}"><span class="tk">${T}</span><b>${esc(nm)}</b><span>${esc(d)}</span></button>`).join("")}</div>
     <div class="row" style="margin-top:10px"><label for="cu" style="font-weight:600">Specific companies (up to 4 ticker symbols):</label><input class="f" id="cu" placeholder="AAPL, KO, NVDA" value="${esc(st.custom)}" style="flex:1;min-width:180px"></div>
-    <div class="note">Cash is always allowed. Uninvested cash earns the Treasury bill rate.</div>`;
+    <div class="note">A <b>money market account</b> is always allowed. It earns whatever short-term interest rates pay at the time${cashNow()}. In the backtest it earns the real Treasury bill rate month by month.</div>`;
   if (n === 3) { const wsum = A.reduce((s, T) => s + (+mx.w[T] || 0), 0) + (+mx.cash || 0);
     return `<div class="hint">Copy your rules from section 04 of your sheet. Every blank needs a number or a clear choice.</div>
     <div class="seg"><button data-k="mix" class="${st.kind === "mix" ? "on" : ""}"><b>A mix I hold</b><span>Set target percentages and rebalance on a schedule. Index and balanced theories.</span></button>
     <button data-k="rules" class="${st.kind === "rules" ? "on" : ""}"><b>Buy and sell rules</b><span>Buy and sell when a measure crosses a number. Momentum, contrarian, value and growth theories.</span></button></div>
     ${st.kind === "mix" ? `<div style="margin-top:14px"><div class="lbl">Target mix</div><div class="wt">${A.map(T => `<label for="w_${T}">${esc(nameOf(T))} <span class="note">(${T})</span></label><span><input class="f num" id="w_${T}" data-w="${T}" type="number" min="0" max="100" value="${mx.w[T] ?? 0}"> %</span>`).join("")}
-      <label for="w_cash">Cash</label><span><input class="f num" id="w_cash" type="number" min="0" max="100" value="${mx.cash || 0}"> %</span></div>
+      <label for="w_cash">Money market account <span class="note">(${cashRate != null ? "about " + cashRate.toFixed(1) + "% a year right now" : "current rate"})</span></label><span><input class="f num" id="w_cash" type="number" min="0" max="100" value="${mx.cash || 0}"> %</span></div>
       <div class="sum ${wsum === 100 ? "good" : "bad"}" style="margin:8px 0 12px">Total: ${wsum}% ${wsum === 100 ? "✓" : "(must equal 100%)"}</div>
       <div class="rule"><div class="k">REBALANCE</div><div class="sent">Bring it back to my targets <select class="f" id="reb">${opt("never", mx.reb, "never")}${opt("year", mx.reb, "once a year")}${opt("quarter", mx.reb, "every quarter")}${opt("month", mx.reb, "every month")}</select></div></div>
       <div class="rule"><div class="k">DRIFT BAND</div><div class="sent">Also rebalance whenever an investment drifts more than <select class="f" id="band">${opt(0, mx.band, "never mind")}${opt(5, mx.band, "5 points")}${opt(10, mx.band, "10 points")}</select> from its target</div></div></div>` : ""}
@@ -157,8 +165,8 @@ function stepBody(n) {
       <div class="rule"><div class="k">BUY</div><div class="sent">I buy anything on my list when its ${mSel("bm", r.buy.m)} is ${dSel("bd", r.buy.dir)} <input class="f num" id="bn" type="number" value="${r.buy.n}"> %</div></div>
       <div class="rule"><div class="k">SELL</div><div class="sent"><label><input type="checkbox" id="son" ${r.sellOn ? "checked" : ""}> I sell when its</label> ${mSel("sm", r.sell.m, true)} is ${dSel("sd", r.sell.dir)} <input class="f num" id="sn" type="number" value="${r.sell.n}"> %</div></div>
       <div class="rule"><div class="k">STOP LOSS</div><div class="sent">I sell if it falls <input class="f num" id="stop" type="number" min="0" max="90" placeholder="none" value="${r.stop}"> % below its high since I bought it <span class="note">(leave blank for no stop)</span></div></div>
-      <div class="rule"><div class="k">HOW MUCH</div><div class="sent">I put <input class="f num" id="each" type="number" min="1" max="100" value="${r.each}"> % in each. No more than <input class="f num" id="max" type="number" min="1" max="100" value="${r.max}"> % in one. I keep <input class="f num" id="cash" type="number" min="0" max="100" value="${r.cash}"> % in cash.</div></div>
-      <div class="rule"><div class="k">IDLE MONEY</div><div class="sent">Money my rules don't use goes to <select class="f" id="idle">${opt("cash", r.idle, "cash (T-bill rate)")}${opt("SPY", r.idle, "the S&P 500 fund")}</select></div></div>
+      <div class="rule"><div class="k">HOW MUCH</div><div class="sent">I put <input class="f num" id="each" type="number" min="1" max="100" value="${r.each}"> % in each. No more than <input class="f num" id="max" type="number" min="1" max="100" value="${r.max}"> % in one. I keep <input class="f num" id="cash" type="number" min="0" max="100" value="${r.cash}"> % in my money market account.</div></div>
+      <div class="rule"><div class="k">IDLE MONEY</div><div class="sent">Money my rules don't use goes to <select class="f" id="idle">${opt("cash", r.idle, "my money market account")}${opt("SPY", r.idle, "the S&P 500 fund")}</select></div></div>
       <div class="rule"><div class="k">HOW OFTEN</div><div class="sent">I check my rules every <select class="f" id="chk">${opt("month", r.check, "month")}${opt("quarter", r.check, "quarter")}${opt("year", r.check, "year")}</select> and only trade then <span class="note">(stop losses are checked every month)</span></div></div>
       <div class="note">P/E, dividend yield and profit growth can't be tested on funds. If your sheet uses one, pick the closest price measure: a value or contrarian theory can use "drop from its 12-month high."</div></div>` : ""}`; }
   if (n === 4) return `${fld("never", "I will never ...", "...sell in a panic during a crash")}${fld("evenIf", "even if ...", "...everyone around me is selling and I'm down 30%")}`;
@@ -169,12 +177,102 @@ function stepBody(n) {
     ${fld("risk", "What's the biggest thing that could go wrong for your theory?", "", true)}
     <div class="field"><label for="nm">Name your theory</label><div class="row">The <input class="f" id="nm" placeholder="Steady Climber" value="${esc(String(st.name).replace(/^The\s+|\s+Strategy$/gi, ""))}" maxlength="30" style="flex:1;min-width:160px"> Strategy</div></div>`;
 }
+// ---------- consistency check: how the choices fit the legends and families the student picked ----------
+const STOCKF = ["SPY", "QQQ", "IWM", "VXUS", "VNQ"];
+function ccFacts() {
+  const A = allAssets(), funds = FUNDS.map(f => f[0]), comp = A.filter(T => !funds.includes(T)), r = st.rules, mix = st.mix;
+  const w = T => +mix.w[T] || 0, isMix = st.kind === "mix", isRules = st.kind === "rules";
+  const stop = isRules && r.stop !== "" && r.stop != null ? +r.stop : null;
+  const sell = isRules && r.sellOn ? r.sell : null;
+  return { A, comp, has: T => A.includes(T), isMix, isRules, kind: st.kind, w, buy: isRules ? r.buy : null, sell, stop, r, mix,
+    rising: isRules && ["t3", "t6", "t12"].includes(r.buy.m) && r.buy.dir === "above" || isRules && r.buy.m === "ma" && r.buy.dir === "above",
+    falling: isRules && (r.buy.m === "dh" && r.buy.dir === "above" || ["t3", "t6", "t12", "ma"].includes(r.buy.m) && r.buy.dir === "below"),
+    takeProfit: sell && sell.m === "gain" && sell.dir === "above", trendSell: sell && (["t3", "t6", "t12", "ma"].includes(sell.m) && sell.dir === "below"),
+    biggest: isMix ? Math.max(0, ...A.map(w)) : isRules ? r.max : 0 };
+}
+const ok = t => ["ok", t], warn = t => ["warn", t], bad = t => ["bad", t];
+const LEG_CHECK = {
+  "Benjamin Graham": f => [
+    f.comp.length ? ok("You can pick specific companies, the way Graham hunted for individual bargains.") : warn("Only funds. Graham valued individual companies; a fund can't be a bargain the same way."),
+    f.has("AGG") ? ok("You hold bonds. Graham kept part of his money in bonds for safety.") : warn("No bond fund. Graham always kept some money in bonds."),
+    ...(f.isRules ? [f.falling ? ok("You buy after prices fall: the closest price rule to buying cheap.") : f.rising ? bad("You buy what's rising. Graham bought what was cheap and unpopular.") : warn("Your buy rule doesn't look for low prices."),
+      f.takeProfit ? ok("You sell after a big gain, like Graham selling once a bargain was no longer cheap.") : warn("No rule to sell once it's no longer a bargain."),
+      f.stop != null ? bad("A stop loss sells when prices drop. To Graham, a lower price made a bargain even better.") : ok("No stop loss: a drop doesn't force you out.")] : []),
+    ...(f.isMix ? [warn("A fixed mix doesn't look for bargains. Graham bought when prices were below value.")] : []),
+    f.biggest && f.biggest <= 30 ? ok(`No more than ${f.biggest}% in one: spread across many bargains, like Graham.`) : f.biggest ? warn(`Up to ${f.biggest}% in one investment. Graham spread his money across many bargains.`) : null],
+  "Warren Buffett": f => [
+    f.comp.length ? ok("You can own specific companies: Buffett buys wonderful businesses.") : f.has("SPY") ? ok("The S&P 500 fund: Buffett tells most people to own one.") : warn("Buffett owns great companies, or tells people to own the S&P 500."),
+    ...(f.isRules ? [f.stop != null ? bad("A stop loss. Buffett never sells a great company just because the price fell.") : ok("No stop loss: you can hold through drops, like Buffett."),
+      f.falling ? ok("You buy after drops: \"be greedy when others are fearful.\"") : f.rising ? warn("You buy what's already rising. Buffett buys when great companies are on sale.") : null,
+      f.takeProfit || f.trendSell ? warn("You sell on price moves. Buffett's favorite holding period is forever.") : ok("No price-based sell rule: you hold for the long run."),
+      f.r.check === "month" ? warn("You check every month. Buffett thinks in years, not months.") : ok(`You check every ${f.r.check}: patient, like Buffett.`)] : []),
+    ...(f.isMix ? [f.mix.reb !== "month" ? ok("You hold and rarely trade: patient, like Buffett.") : warn("Rebalancing every month is a lot of trading for Buffett.")] : [])],
+  "Peter Lynch": f => [
+    f.comp.length ? ok("You can pick specific companies: invest in what you know.") : warn("Only funds. Lynch found companies he knew from everyday life."),
+    f.has("QQQ") || f.has("IWM") ? ok("Growth or small-company funds: where Lynch looked for big growers.") : null,
+    ...(f.isRules ? [f.rising ? ok("You buy growth: things whose prices are climbing.") : f.falling ? warn("You buy what's falling. Lynch bought growing companies at fair prices.") : null,
+      f.takeProfit ? warn("You sell after a gain. Lynch let winners grow into \"tenbaggers.\"") : ok("You don't cap your winners: room to grow, like Lynch.")] : []),
+    ...(f.isMix ? [warn("A fixed mix doesn't pick growers. Lynch chose each company himself.")] : [])],
+  "Philip Fisher": f => [
+    f.comp.length ? ok("You can own specific companies: Fisher knew a few companies deeply.") : warn("Only funds. Fisher owned a few outstanding companies."),
+    f.has("QQQ") ? ok("The tech fund: full of the long-run growers Fisher looked for.") : null,
+    ...(f.isRules ? [f.stop != null || f.takeProfit || f.trendSell ? bad("You sell on price. Fisher only sold if the business stopped being outstanding.") : ok("No price-based selling: you hold great companies for years."),
+      f.r.max >= 25 ? ok(`Up to ${f.r.max}% in one: concentrated, like Fisher.`) : warn(`Only ${f.r.max}% in one. Fisher concentrated on a few companies.`)] : []),
+    ...(f.isMix ? [f.mix.reb === "never" || f.mix.reb === "year" ? ok("You barely trade: hold for years, like Fisher.") : warn("Frequent rebalancing sells your best growers. Fisher let them run.")] : [])],
+  "John Templeton": f => [
+    f.has("VXUS") ? ok("World stocks: Templeton searched the whole world for bargains.") : warn("No world stocks fund. Templeton looked everywhere, not just the US."),
+    ...(f.isRules ? [f.falling ? ok("You buy after big drops: maximum pessimism.") : f.rising ? bad("You buy what's rising. Templeton bought what everyone feared.") : warn("Your buy rule doesn't look for fear."),
+      f.buy && f.buy.m === "dh" && f.buy.n < 15 ? warn(`Only ${f.buy.n}% below the high. Templeton waited for real fear, often 25% or more.`) : null,
+      f.stop != null ? bad("A stop loss sells into fear. Templeton bought into it.") : ok("No stop loss: you won't sell when everyone else is panicking."),
+      f.takeProfit ? ok("You sell after a big gain: when fear turns to optimism.") : warn("No rule to sell when optimism returns.")] : []),
+    ...(f.isMix ? [warn("A fixed mix doesn't buy fear. Templeton bought when prices crashed.")] : []),
+    f.A.length >= 3 ? ok("Several investments: Templeton spread across companies and countries.") : warn("Only a couple of investments. Templeton diversified widely.")],
+  "John Bogle": f => [
+    f.isMix ? ok("A mix you hold: Bogle's buy-and-hold index approach.") : f.isRules ? bad("Buy and sell signals are market timing. Bogle said stay the course.") : null,
+    f.has("SPY") || f.has("VXUS") ? ok("Broad index funds: buy the haystack.") : bad("No broad market fund. Bogle owned the whole market."),
+    f.comp.length ? bad("Individual companies are needles. Bogle bought the haystack.") : ok("No individual stocks."),
+    f.has("AGG") ? ok("Stocks and bonds together, like Bogle.") : warn("No bond fund. Bogle paired stocks with bonds."),
+    f.has("GLD") || f.has("DBC") || f.has("QQQ") ? warn("Gold, commodities or a tech fund are narrow bets. Bogle stuck to broad stock and bond funds.") : null,
+    ...(f.isMix ? [f.mix.reb === "year" ? ok("Rebalance once a year: simple and steady.") : f.mix.reb === "never" ? warn("Never rebalancing lets your mix drift. Bogle rebalanced.") : warn("Rebalancing this often is tinkering. Bogle kept it simple.")] : [])],
+  "Ray Dalio": f => {
+    const miss = [["stocks", STOCKF.some(f.has)], ["bonds", f.has("AGG")], ["gold", f.has("GLD")], ["commodities", f.has("DBC")]].filter(x => !x[1]).map(x => x[0]);
+    return [miss.length ? warn(`Missing ${miss.join(", ")}. All Weather holds something for every season.`) : ok("Stocks, bonds, gold and commodities: something for every season."),
+      f.isMix ? ok("A balanced mix you hold, not predictions.") : f.isRules ? warn("Signals try to predict. Dalio balanced instead of guessing.") : null,
+      f.isMix && f.biggest > 50 ? warn(`${f.biggest}% in one investment. Dalio balanced the risk so nothing dominates.`) : f.isMix ? ok(`Nothing above ${f.biggest}%: balanced.`) : null,
+      ...(f.isMix ? [f.mix.reb !== "never" ? ok("You rebalance: keeps the balance through every season.") : warn("Never rebalancing lets one asset take over.")] : [])]; },
+  "Jesse Livermore": f => [
+    f.isMix ? bad("A fixed mix ignores the trend. Livermore traded with it.") : null,
+    ...(f.isRules ? [f.rising ? ok("You buy what's rising: trade with the trend.") : f.falling ? bad("You buy what's falling. Livermore never fought the trend.") : warn("Your buy rule doesn't follow the trend."),
+      f.stop != null && f.stop <= 20 ? ok(`A ${f.stop}% stop loss: cut losers fast.`) : f.stop != null ? warn(`A ${f.stop}% stop is wide. Livermore cut losses small.`) : bad("No stop loss. Livermore's #1 rule was cutting losses fast."),
+      f.takeProfit ? warn("You sell after a set gain. Livermore let winners run.") : ok("No cap on gains: let your winners run."),
+      f.r.check === "month" ? ok("You check every month: watching the trend.") : warn(`Checking every ${f.r.check} is slow for a trend trader.`)] : [])]
+};
+const FAM_CHECK = {
+  Value: f => [f.isRules ? (f.falling ? ok("Value: you buy after prices fall.") : f.rising ? bad("Value: you buy what's rising, not what's cheap.") : null) : f.isMix ? warn("Value: a fixed mix doesn't look for cheap prices.") : null],
+  Growth: f => [f.has("QQQ") || f.has("IWM") || f.comp.length ? ok("Growth: you can own growth funds or companies.") : warn("Growth: add a growth fund (tech or small companies) or specific companies."), f.takeProfit ? warn("Growth: capping gains cuts off your biggest growers.") : null],
+  Momentum: f => [f.isRules ? (f.rising ? ok("Momentum: you buy what's rising.") : bad("Momentum: your buy rule doesn't follow rising prices.")) : f.isMix ? bad("Momentum: a fixed mix can't ride trends.") : null, f.isRules ? (f.stop != null ? ok("Momentum: you have a stop loss.") : warn("Momentum: no stop loss to cut losers.")) : null],
+  Contrarian: f => [f.isRules ? (f.falling ? ok("Contrarian: you buy what's fallen.") : bad("Contrarian: your buy rule doesn't buy fear.")) : f.isMix ? warn("Contrarian: a fixed mix doesn't buy fear.") : null, f.stop != null ? warn("Contrarian: a stop loss sells into fear.") : null],
+  Index: f => [f.isMix ? ok("Index: a mix of funds you hold.") : f.isRules ? warn("Index: buy and sell signals are timing the market.") : null, f.comp.length ? bad("Index: individual companies aren't the whole market.") : f.has("SPY") || f.has("VXUS") ? ok("Index: you own a broad market fund.") : warn("Index: add the S&P 500 or world stocks fund.")],
+  Balanced: f => [[STOCKF.some(f.has), f.has("AGG"), f.has("GLD") || f.has("DBC")].filter(Boolean).length >= 3 ? ok("Balanced: stocks, bonds and real assets.") : warn("Balanced: mix stocks with bonds and gold or commodities."), f.isMix && f.biggest > 60 ? warn(`Balanced: ${f.biggest}% in one investment isn't balanced.`) : null]
+};
+function ccHTML() {
+  if (!st.legends.length && !st.fams.length) return `<div class="lbl">Consistency check</div><div class="note">Pick your family and legends in step 01. This column will show how your choices fit their principles.</div>`;
+  const f = ccFacts(), groups = [];
+  for (const l of st.legends) groups.push([l.split(" ").pop(), (LEG_CHECK[l](f) || []).filter(Boolean)]);
+  const fam = st.fams.flatMap(x => (FAM_CHECK[x] ? FAM_CHECK[x](f) : [])).filter(Boolean); if (fam.length) groups.push(["Your family", fam]);
+  const all = groups.flatMap(g => g[1]), n = k => all.filter(x => x[0] === k).length;
+  const icon = { ok: "✓", warn: "⚠", bad: "✗" };
+  return `<div class="lbl">Consistency check</div><div class="ccsum"><span class="c-ok">✓ ${n("ok")} consistent</span><span class="c-warn">⚠ ${n("warn")} drifting</span><span class="c-bad">✗ ${n("bad")} breaking</span></div>
+    ${!st.kind ? `<div class="note" style="margin-bottom:6px">Rule checks appear once you set your rules in step 03.</div>` : ""}
+    ${groups.map(([h, items]) => `<div class="cch">${esc(h)}</div>${items.map(([k, t]) => `<div class="cci c-${k}"><b>${icon[k]}</b><span>${esc(t)}</span></div>`).join("")}`).join("")}
+    <div class="note" style="margin-top:10px">Drifting from a legend isn't wrong if you mean it. Explain it in "What I'm leaving out" in step 01.</div>`;
+}
 function renderBuild() {
   const n = st.step;
   $("#form").innerHTML = `
   ${n === 1 ? `<div class="panel no-print"><div class="lbl">Teacher demo: load an example</div><div class="ex">${Object.entries(EXAMPLES).map(([k, e]) => `<button data-ex="${k}">${esc(e.name)}</button>`).join("")}<button data-ex="clear">Start blank</button></div></div>` : ""}
   <div class="prog">${STEPS.map((t, i) => `<button data-step="${i + 1}" class="${i + 1 === n ? "on" : stepDone(i + 1) ? "done" : ""}">0${i + 1}</button>`).join("")}</div>
-  <div class="panel"><div class="step"><b>0${n}</b>${esc(STEPS[n - 1])}</div>${stepBody(n)}</div>
+  <div class="${n > 1 ? "bwrap" : ""}"><div class="panel"><div class="step"><b>0${n}</b>${esc(STEPS[n - 1])}</div>${stepBody(n)}</div>${n > 1 ? `<aside class="panel ccol" id="cc">${ccHTML()}</aside>` : ""}</div>
   <div class="nav2"><button class="btn" id="back" ${n === 1 ? "disabled" : ""}>← Back</button>${n < 7 ? `<button class="btn main" id="next">Next: ${esc(STEPS[n])} →</button>` : `<button class="btn main" id="make">Make my Theory Card →</button>`}</div><div id="msg"></div>`;
   wire();
 }
@@ -201,7 +299,7 @@ function readForm() {
   save();
 }
 function wire() {
-  $$("#form input, #form select, #form textarea").forEach(el => el.onchange = () => { readForm(); if (el.dataset.w != null || el.id === "w_cash" || el.id === "cu") renderBuild(); });
+  $$("#form input, #form select, #form textarea").forEach(el => el.onchange = () => { readForm(); if (el.dataset.w != null || el.id === "w_cash" || el.id === "cu") renderBuild(); else if ($("#cc")) $("#cc").innerHTML = ccHTML(); });
   $$("[data-a]").forEach(b => b.onclick = () => { readForm(); const T = b.dataset.a; st.assets = st.assets.includes(T) ? st.assets.filter(x => x !== T) : [...st.assets, T]; save(); renderBuild(); });
   $$("[data-leg]").forEach(b => b.onclick = () => { readForm(); const l = b.dataset.leg; st.legends = st.legends.includes(l) ? st.legends.filter(x => x !== l) : [...st.legends, l].slice(-2); st.legend = st.legends.join(" and "); save(); renderBuild(); });
   $$("[data-fam]").forEach(b => b.onclick = () => { readForm(); const f = b.dataset.fam; st.fams = st.fams.includes(f) ? st.fams.filter(x => x !== f) : [...st.fams, f].slice(-2); save(); renderBuild(); });
@@ -257,12 +355,12 @@ const confirmClear = () => !st.who && !st.belief ? true : window.confirm("Clear 
 const mName = m => MEASURES[m][0];
 function ruleLines() {
   const A = allAssets();
-  if (st.kind === "mix") { const w = st.mix.w, parts = A.filter(T => +w[T]).map(T => `${w[T]}% ${nameOf(T)}`); if (+st.mix.cash) parts.push(`${st.mix.cash}% cash`);
+  if (st.kind === "mix") { const w = st.mix.w, parts = A.filter(T => +w[T]).map(T => `${w[T]}% ${nameOf(T)}`); if (+st.mix.cash) parts.push(`${st.mix.cash}% money market account`);
     return [["HOLD", `I keep ${parts.join(", ")}.`], ["REBALANCE", st.mix.reb === "never" ? "I never rebalance. I let it ride." : `I bring it back to my targets ${{ year: "once a year", quarter: "every quarter", month: "every month" }[st.mix.reb]}${st.mix.band ? `, and whenever one drifts more than ${st.mix.band} points` : ""}.`]]; }
   const r = st.rules, out = [["BUY", `I buy anything on my list when its ${mName(r.buy.m)} is ${r.buy.dir} ${r.buy.n}%.`]];
   out.push(["SELL", r.sellOn ? `I sell when its ${mName(r.sell.m)} is ${r.sell.dir} ${r.sell.n}%.` : "No sell rule: I only sell on my stop loss or to stay under my limit."]);
   if (r.stop !== "" && r.stop != null) out.push(["STOP LOSS", `I sell if it falls ${r.stop}% below its high since I bought it.`]);
-  out.push(["HOW MUCH", `${r.each}% in each, no more than ${r.max}% in one, and I always keep ${r.cash}% in cash. Money my rules don't use goes to ${r.idle === "SPY" ? "the S&P 500 fund" : "cash"}.`]);
+  out.push(["HOW MUCH", `${r.each}% in each, no more than ${r.max}% in one, and I always keep ${r.cash}% in my money market account. Money my rules don't use goes to ${r.idle === "SPY" ? "the S&P 500 fund" : "the money market account"}.`]);
   out.push(["HOW OFTEN", `I check my rules every ${r.check} and only trade then.`]);
   return out;
 }
@@ -316,7 +414,7 @@ function problems() {
   if (!A.length) out.push("Pick at least one investment in step 2.");
   if (!st.kind) out.push("Pick what kind of theory it is in step 3.");
   if (st.kind === "mix") { const s = A.reduce((t, T) => t + (+st.mix.w[T] || 0), 0) + (+st.mix.cash || 0); if (s !== 100) out.push(`Your target mix adds up to ${s}%. It needs to equal 100%.`); }
-  if (st.kind === "rules") { const r = st.rules; if (!(r.each > 0)) out.push("Set how much goes in each investment."); if (r.max < r.each) out.push("Your \"no more than\" limit is smaller than the amount you put in each."); if (r.cash >= 100) out.push("You can't keep 100% in cash."); if (!isFinite(r.buy.n)) out.push("Your buy rule needs a number."); if (r.stop !== "" && !(+r.stop > 0 && +r.stop < 100)) out.push("Your stop loss needs a number between 1 and 99, or leave it blank."); }
+  if (st.kind === "rules") { const r = st.rules; if (!(r.each > 0)) out.push("Set how much goes in each investment."); if (r.max < r.each) out.push("Your \"no more than\" limit is smaller than the amount you put in each."); if (r.cash >= 100) out.push("You can't keep 100% in the money market account."); if (!isFinite(r.buy.n)) out.push("Your buy rule needs a number."); if (r.stop !== "" && !(+r.stop > 0 && +r.stop < 100)) out.push("Your stop loss needs a number between 1 and 99, or leave it blank."); }
   return out;
 }
 async function go() {
