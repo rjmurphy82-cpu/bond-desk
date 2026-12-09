@@ -37,7 +37,7 @@ const test = (rule, val) => val != null && (rule.dir === "above" ? val > rule.n 
 // strategy: { kind: "mix"|"rules", assets: [tickers], mix: {w: {T: pct, CASH: pct}, reb: "never"|"year"|"quarter"|"month", band: 0|5|10},
 //   rules: { buy: {m, dir, n}, sell: {m, dir, n}|null, stop: pct|null, each: pct, max: pct, cash: pct, idle: "cash"|"SPY", check: "month"|"quarter"|"year" } }
 export function run(strat, data) {
-  const M = data.months, N = M.length, L = N - 121;           // test months L..N-1 (10 years), L-12.. for look-back
+  const M = data.months, N = M.length, L = N - ((data.years || 10) * 12 + 1);   // test months L..N-1, and 12 months before L for look-back
   const S = data.series, tr = T => S[T] ? S[T].tr : null;
   const cashS = tr(CASH), benchS = tr(BENCH);
   if (!cashS || !benchS) throw new Error("missing cash or S&P 500 data");

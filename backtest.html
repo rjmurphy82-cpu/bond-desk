@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Backtest Lab | District 214 Finance &amp; Investing</title>
-<meta name="description" content="Test your own investing theory on 10 years of real market data and compare it with simply holding the S&P 500.">
+<meta name="description" content="Test your own investing theory on 10 and 15 years of real market data and compare it with simply holding the S&P 500.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -92,7 +92,7 @@ const STEPS = ["What do you believe?", "What can you own?", "Your rules", "Your 
 const MOS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = m => MOS[+m.slice(5) - 1] + " " + m.slice(0, 4);
 const KEY = "d214-backtest-v1";
-const blank = () => ({ view: "build", step: 1, built: false, who: "", station: "", fams: [], belief: "", legend: "", leftOut: "", never: "", evenIf: "", stress: ["", "", "", ""], loophole: "", fix: "", risk: "", debrief: ["", "", "", ""], res: null, tb: "", submitted: null,
+const blank = () => ({ view: "build", step: 1, built: false, who: "", station: "", fams: [], belief: "", legend: "", leftOut: "", never: "", evenIf: "", stress: ["", "", "", ""], loophole: "", fix: "", risk: "", debrief: ["", "", "", ""], res: null, resBy: {}, years: 10, tb: "", submitted: null,
   name: "", assets: ["SPY"], custom: "", kind: "", mix: { w: { SPY: 100 }, cash: 0, reb: "year", band: 0 },
   rules: { buy: { m: "t6", dir: "above", n: 10 }, sell: { m: "gain", dir: "above", n: 50 }, sellOn: false, stop: "", each: 25, max: 25, cash: 0, idle: "cash", check: "month" }, pred: { beat: "", dd: "", trades: "" } });
 let st = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mix && s.rules) return { ...blank(), ...s }; } catch (e) {} return blank(); })();
@@ -209,6 +209,8 @@ function wire() {
   };
 }
 const tbId = () => gwId();
+const yr = n => { const d = new Date(); d.setMonth(d.getMonth() - 1); return `${MOS[d.getMonth()]} ${d.getFullYear() - n} to ${MOS[d.getMonth()]} ${d.getFullYear()}`; };
+const tenLabel = () => yr(10), fifteenLabel = () => yr(15);
 function renderFinal() {
   const sub = st.submitted;
   $("#form").innerHTML = `<div class="panel no-print"><div class="step"><b>✎</b>Reflect on your backtest</div><div class="hint">Answer each in 1 to 3 sentences. Your answers go on your final card.</div>
@@ -252,7 +254,9 @@ function ruleLines() {
 }
 function snap() {
   return { v: 1, who: st.who, station: st.station, fams: st.fams, belief: st.belief, legend: st.legend, leftOut: st.leftOut, never: st.never, evenIf: st.evenIf, stress: st.stress, risk: st.risk,
-    name: st.name, own: allAssets().map(T => [T, nameOf(T)]), rules: ruleLines(), pred: st.pred, loophole: st.loophole, fix: st.fix, debrief: st.debrief, res: st.res };
+    name: st.name, own: allAssets().map(T => [T, nameOf(T)]), rules: ruleLines(), pred: st.pred, loophole: st.loophole, fix: st.fix, debrief: st.debrief, res: allRes()[0] || st.res, results: allRes() };
+}
+function allRes() { const b = st.resBy || {}; const a = [b[10], b[15]].filter(Boolean); return a.length ? a : st.res ? [st.res] : [];
 }
 const cardHTML = () => drawCard(snap());
 function renderCard() {
@@ -285,7 +289,10 @@ function renderTest() {
   $("#form").innerHTML = `<div class="panel"><div class="lbl">Ready to test</div><div class="tc-name" style="font-family:var(--display);font-size:28px;font-weight:700">${esc(st.name || "My Theory")}</div>
     ${ruleLines().map(([k, t]) => `<div class="tc-rule"><b>${k}</b><span>${esc(t)}</span></div>`).join("")}
     <div class="row no-print" style="margin-top:10px"><button class="btn" id="editR">Change a rule</button><button class="btn" id="seeCard">See my Theory Card</button></div></div>
-    <button class="btn go" id="runBtn">▶ Run my backtest on 10 years of real data</button><div id="msg"></div>`;
+    <div class="panel no-print"><div class="lbl">Test period</div><div class="seg"><button data-yr="10" class="${st.years !== 15 ? "on" : ""}"><b>10 years</b><span>${tenLabel()}. Includes the 2020 COVID crash and the 2022 slide.${st.resBy && st.resBy[10] ? " ✓ Done" : ""}</span></button>
+      <button data-yr="15" class="${st.years === 15 ? "on" : ""}"><b>15 years</b><span>${fifteenLabel()}. Adds the 2015 to 2016 slump and the late-2018 drop. Does your theory hold up longer?${st.resBy && st.resBy[15] ? " ✓ Done" : ""}</span></button></div><div class="note">Run both. Your final card shows every test you run.</div></div>
+    <button class="btn go" id="runBtn">▶ Run my backtest on ${st.years === 15 ? 15 : 10} years of real data</button><div id="msg"></div>`;
+  $$("[data-yr]").forEach(b => b.onclick = () => { st.years = +b.dataset.yr; save(); $("#out").innerHTML = ""; renderTest(); });
   $("#editR").onclick = () => { st.view = "build"; st.step = 3; save(); render(); };
   $("#seeCard").onclick = () => { st.view = "card"; save(); render(); };
   $("#runBtn").onclick = go;
@@ -302,9 +309,9 @@ async function go() {
   readForm(); const p = problems();
   if (p.length) { $("#msg").innerHTML = `<div class="err">${p.map(esc).join("<br>")}</div>`; return; }
   const A = allAssets(), need = [...new Set([...A, CASH, BENCH])];
-  $("#runBtn").disabled = true; $("#runBtn").textContent = "Getting 10 years of market data...";
+  $("#runBtn").disabled = true; $("#runBtn").textContent = `Getting ${st.years === 15 ? 15 : 10} years of market data...`;
   try {
-    const r = await fetch("/api/bt?tickers=" + need.join(",")); const j = await r.json();
+    const years = st.years === 15 ? 15 : 10; const r = await fetch("/api/bt?tickers=" + need.join(",") + "&years=" + years); const j = await r.json();
     if (!r.ok) throw new Error(j.message || "Couldn't get the data.");
     lastData = j;
     const strat = st.kind === "mix" ? { kind: "mix", assets: A, mix: { w: { ...st.mix.w }, reb: st.mix.reb, band: st.mix.band } }
@@ -313,10 +320,11 @@ async function go() {
     $("#msg").innerHTML = ""; renderResults(res, j, A);
     const r1 = x => Math.round(x * 10) / 10;
     st.res = { end: res.end, total: res.total, cagr: res.cagr, dd: res.dd, ddFrom: res.ddFrom, ddTo: res.ddTo, b: { end: res.b.end, total: res.b.total, cagr: res.b.cagr, dd: res.b.dd }, trades: res.trades, invested: res.invested,
-      best: res.best, worst: res.worst, months: res.months, values: res.values.map(Math.round), bench: res.bench.map(Math.round), mock: !!j.mock, at: Date.now() };
+      best: res.best, worst: res.worst, months: res.months, values: res.values.map(Math.round), bench: res.bench.map(Math.round), mock: !!j.mock, at: Date.now(), years: j.years || 10, proxied: j.proxied || {} };
+    st.resBy = { ...(st.resBy || {}), [st.res.years]: st.res };
     st.submitted = st.submitted ? { ...st.submitted, stale: true } : null; save(); $("#tabs").innerHTML = tabs(); $$("[data-view]").forEach(b => b.onclick = () => { readForm(); st.view = b.dataset.view; save(); $("#out").innerHTML = ""; render(); scrollTo(0, 0); });
   } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
-  $("#runBtn").disabled = false; $("#runBtn").textContent = "▶ Run my backtest on 10 years of real data";
+  $("#runBtn").disabled = false; $("#runBtn").textContent = `▶ Run my backtest on ${st.years === 15 ? 15 : 10} years of real data`;
 }
 
 const chart = res => chartSVG(res, st.name || "My theory");
@@ -337,6 +345,7 @@ function renderResults(res, data, A) {
       <div class="card"><div class="k">Trades</div><div class="v">${res.trades}</div><div class="s">${res.start ? `after the ${res.start} opening buys · ` : ""}invested ${res.invested.toFixed(0)}% of the time</div></div></div>
     <div class="chartbox">${chart(res)}</div>
     ${res.skipped.length ? `<div class="err">No data found for ${esc(res.skipped.join(", "))}. Those were left out. Check the ticker symbols.</div>` : ""}
+    ${Object.keys(data.proxied || {}).length ? `<div class="note">${Object.entries(data.proxied).map(([T, p]) => `${esc(nameOf(T))} didn't exist before ${esc(mon(p.until))}, so earlier months use ${esc(p.proxy)}, a similar older fund.`).join(" ")}</div>` : ""}
     <div class="note">${esc(data.source)}. Prices include dividends, reinvested. Trades happen at month-end closes with no fees or taxes. Past results don't predict future returns.</div></div>
   <div class="cols" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
     <div class="panel"><div class="lbl">Year by year</div><table class="res"><tr><th>Year</th><th class="r">Your theory</th><th class="r">S&amp;P 500</th></tr>
@@ -345,7 +354,7 @@ function renderResults(res, data, A) {
     <div class="panel"><div class="lbl">Your predictions vs. what happened</div><table class="res pred"><tr><th></th><th>You said</th><th>Actual</th></tr>${predRows.map(([a, b, c]) => `<tr><td>${a}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join("")}</table>
       <div class="lbl" style="margin-top:16px">Debrief</div><ol class="debrief">
         <li>Look at your worst drop (−${res.dd.toFixed(0)}%, ${esc(mon(res.ddFrom))} to ${esc(mon(res.ddTo))}). Would you really have followed your rules through it? What would have tempted you?</li>
-        <li>Did your theory beat just holding the S&amp;P 500? If yes, was it skill, or luck in these 10 years? If no, what did it give you instead (smaller drops, less worry)?</li>
+        <li>Did your theory beat just holding the S&amp;P 500? If yes, was it skill, or luck in these ${data.years || 10} years? If no, what did it give you instead (smaller drops, less worry)?</li>
         <li>Your rules made ${res.trades} trades. Real trades cost fees and taxes. Would that change your answer to #2?</li>
         <li>Change ONE number in your rules and run it again. What happened? What does that tell you about trusting a backtest?</li></ol></div></div>
   <div class="panel"><details><summary>Every trade your rules made (${res.log.length})</summary><table class="res" style="margin-top:8px"><tr><th>Month</th><th>Action</th><th>Investment</th><th class="r">Amount</th><th>Why</th></tr>

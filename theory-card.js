@@ -8,7 +8,7 @@ const START = 10000;
 const MOS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const mon = m => MOS[+m.slice(5) - 1] + " " + m.slice(0, 4);
 export const STRESS_SHORT = ["35% crash:", "A friend's stock doubles:", "3 flat years:", "One holding hits half:"];
-export const DEBRIEF = ["Would you really have followed your rules through your worst drop? What would have tempted you?", "Did your theory beat just holding the S&P 500? Was it skill, or luck in these 10 years?", "Your rules made trades that cost fees and taxes in real life. Would that change your answer?", "You changed one number and ran it again. What happened, and what does that tell you about trusting a backtest?"];
+export const DEBRIEF = ["Would you really have followed your rules through your worst drop? What would have tempted you?", "Did your theory beat just holding the S&P 500? Was it skill, or luck in the years you tested?", "Your rules made trades that cost fees and taxes in real life. Would that change your answer?", "You changed one number and ran it again. What happened, and what does that tell you about trusting a backtest?"];
 export const CSS = `/* theory card */
 .tcard{background:#fff;color:#111;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.12);max-width:1100px;margin:0 auto 14px}
 .tc-top{background:#111;color:#fff;display:flex;gap:18px;align-items:center;padding:18px 24px}
@@ -50,21 +50,26 @@ export function cardHTML(c) {
     <div class="tc-foot"><span>Prediction: it will <b>${esc(pb || "?")}</b> the S&amp;P 500</span><span>Worst drop: <b>${c.pred.dd !== "" && c.pred.dd != null ? esc(c.pred.dd) + "%" : "?"}</b></span><span>Trades: <b>${c.pred.trades !== "" && c.pred.trades != null ? esc(c.pred.trades) : "?"}</b></span>${c.risk ? `<span style="flex-basis:100%">Biggest risk: ${esc(c.risk)}</span>` : ""}</div></div>`;
 }
 export function finalHTML(c) {
-  const r = c.res; if (!r) return cardHTML(c);
-  const diff = r.end - r.b.end, beat = Math.abs(diff) < r.b.end * 0.03 ? "same" : diff > 0 ? "yes" : "no";
-  const verdict = { yes: `Beat the S&P 500 by ${money(diff)}`, no: `The S&P 500 won by ${money(-diff)}`, same: "About even with the S&P 500" }[beat];
+  const list = (c.results && c.results.length ? c.results : c.res ? [c.res] : []);
+  if (!list.length) return cardHTML(c);
   const lab = { yes: "Yes", no: "No", same: "About the same" };
   const card = cardHTML(c);
-  const results = `<div class="tf-res"><div class="tc-h">How it performed · ${esc(mon(r.months[0]))} to ${esc(mon(r.months.at(-1)))}${r.mock ? " · SAMPLE DATA" : ""}</div>
+  const block = r => {
+    const diff = r.end - r.b.end, beat = Math.abs(diff) < r.b.end * 0.03 ? "same" : diff > 0 ? "yes" : "no", yrs = r.years || Math.round((r.months.length - 1) / 12);
+    const verdict = { yes: `Beat the S&P 500 by ${money(diff)}`, no: `The S&P 500 won by ${money(-diff)}`, same: "About even with the S&P 500" }[beat];
+    const prox = r.proxied && Object.keys(r.proxied).length ? `<div style="font-size:12.5px;color:#666;margin-top:4px">Before they existed, ${Object.entries(r.proxied).map(([T, p]) => `${esc(T)} uses ${esc(p.proxy)} (until ${esc(mon(p.until))})`).join(" and ")}.</div>` : "";
+    return `<div class="tf-res"><div class="tc-h">How it performed over ${yrs} years · ${esc(mon(r.months[0]))} to ${esc(mon(r.months.at(-1)))}${r.mock ? " · SAMPLE DATA" : ""}</div>
     <div class="tf-verdict">${esc(verdict)}</div>
     <div class="tf-tiles"><div class="tf-tile dk"><div class="k">$10,000 became</div><div class="v">${money(r.end)}</div><div class="s"><span class="${r.total >= 0 ? "tf-pos" : "tf-neg"}">${pc(r.total, 0)}</span> · ${pc(r.cagr)} a year</div></div>
       <div class="tf-tile"><div class="k">S&amp;P 500 became</div><div class="v">${money(r.b.end)}</div><div class="s">${pc(r.b.total, 0)} · ${pc(r.b.cagr)} a year</div></div>
       <div class="tf-tile"><div class="k">Worst drop</div><div class="v tf-neg">−${r.dd.toFixed(0)}%</div><div class="s">${esc(mon(r.ddFrom))} to ${esc(mon(r.ddTo))} · S&amp;P −${r.b.dd.toFixed(0)}%</div></div>
       <div class="tf-tile"><div class="k">Trades</div><div class="v">${r.trades}</div><div class="s">invested ${r.invested.toFixed(0)}% of the time</div></div></div>
-    ${chartSVG(r, c.name || "My theory")}
-    <table class="tf-pred"><tr><th></th><th>Predicted</th><th>Actual</th></tr><tr><td>Beat the S&amp;P 500?</td><td>${lab[c.pred.beat] || "–"}</td><td><b>${lab[beat]}</b></td></tr>
+    ${chartSVG(r, c.name || "My theory")}${prox}
+    <table class="tf-pred"><tr><th></th><th>Predicted (10 years)</th><th>Actual</th></tr><tr><td>Beat the S&amp;P 500?</td><td>${lab[c.pred.beat] || "–"}</td><td><b>${lab[beat]}</b></td></tr>
       <tr><td>Worst drop</td><td>${c.pred.dd !== "" && c.pred.dd != null ? esc(c.pred.dd) + "%" : "–"}</td><td><b>${r.dd.toFixed(0)}%</b></td></tr><tr><td>Trades</td><td>${c.pred.trades !== "" && c.pred.trades != null ? esc(c.pred.trades) : "–"}</td><td><b>${r.trades}</b></td></tr>
       ${r.best ? `<tr><td>Best / worst full year</td><td colspan="2">${r.best.y} (${pc(r.best.r)}) / ${r.worst.y} (${pc(r.worst.r)})</td></tr>` : ""}</table></div>`;
+  };
+  const results = list.map(block).join("");
   const ref = c.debrief && c.debrief.some(Boolean) ? `<div class="tf-ref"><div class="tc-h">Reflection</div>${DEBRIEF.map((q, i) => `<div class="q">${i + 1}. ${esc(q)}</div><div class="a">${esc(c.debrief[i] || "(not answered)")}</div>`).join("")}
     ${c.loophole || c.fix ? `<div class="q">Loophole a classmate found, and my fix</div><div class="a">${esc(c.loophole || "–")}${c.fix ? "\nFix: " + esc(c.fix) : ""}</div>` : ""}</div>` : "";
   // results go right under the header
