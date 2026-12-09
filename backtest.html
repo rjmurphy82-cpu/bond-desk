@@ -219,6 +219,7 @@ function wire() {
     st.built = true; st.view = "card"; save(); render(); scrollTo(0, 0);
   };
 }
+const gwId = () => { let g = localStorage.getItem("d214-gw-gid"); if (!g) { g = Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem("d214-gw-gid", g); } catch (e) {} } return g; };
 const confirmClear = () => !st.who && !st.belief ? true : window.confirm("Clear everything on this device and start over?");
 
 // plain-language rules for the card
@@ -248,12 +249,23 @@ function cardHTML() {
     <div class="tc-foot"><span>Prediction: it will <b>${esc(pb || "?")}</b> the S&amp;P 500</span><span>Worst drop: <b>${st.pred.dd !== "" ? esc(st.pred.dd) + "%" : "?"}</b></span><span>Trades: <b>${st.pred.trades !== "" ? esc(st.pred.trades) : "?"}</b></span>${st.risk ? `<span style="flex-basis:100%">Biggest risk: ${esc(st.risk)}</span>` : ""}</div></div>`;
 }
 function renderCard() {
-  $("#form").innerHTML = `<div class="panel no-present no-print"><div class="row"><label for="stn" style="font-weight:700">Station number (your teacher will tell you):</label><input class="f num" id="stn" value="${esc(st.station)}" maxlength="3">
-      <span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn main" id="present">⛶ Show full screen for the gallery walk</button></div></div>
+  const joined = st.gw && st.gwJoined;
+  $("#form").innerHTML = `<div class="panel no-present no-print">${joined
+      ? `<div class="row"><span style="font-weight:700;color:var(--good)">✓ Joined gallery walk ${esc(st.gw)} as Station ${esc(st.station)}</span><button class="btn" id="rejoin">Update my name</button><span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn main" id="present">⛶ Show full screen for the gallery walk</button></div>`
+      : `<div class="lbl">Join the gallery walk</div><div class="row"><label for="gwc" style="font-weight:700">Code on the board:</label><input class="f num" id="gwc" inputmode="numeric" maxlength="4" value="${esc(st.gw || "")}" style="width:110px"><button class="btn main" id="join">Join</button>
+        <span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn" id="present">⛶ Full screen</button></div><div class="note">You'll get a station number. Then show your card full screen and leave your iPad on your desk.</div>`}<div id="gwmsg"></div></div>
     ${cardHTML()}
     <div class="panel no-present no-print"><div class="lbl">After the gallery walk</div>Read your feedback. Fix any loophole in step 06, change a rule in step 03 if you want, then run your backtest.<div style="margin-top:10px;display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="fixL">Add my loophole fix</button><button class="btn main" id="toTest">I'm ready: run my backtest →</button></div></div>
     <button class="btn exitp" id="exitp">Exit full screen</button>`;
-  $("#stn").onchange = () => { st.station = $("#stn").value.trim(); save(); renderCard(); };
+  const join = async () => {
+    const code = ($("#gwc") ? $("#gwc").value : st.gw || "").trim();
+    if (!/^\d{4}$/.test(code)) { $("#gwmsg").innerHTML = `<div class="err">Type the 4-digit code from the board.</div>`; return; }
+    try { const r = await fetch("/api/gw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "join", code, gid: gwId(), name: st.who, fams: st.fams, theory: st.name }) }); const j = await r.json();
+      if (!r.ok) throw new Error(j.message || "Couldn't join."); st.gw = code; st.gwJoined = true; st.station = String(j.station); save(); renderCard(); }
+    catch (e) { $("#gwmsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  if ($("#join")) { $("#join").onclick = join; $("#gwc").onkeydown = e => { if (e.key === "Enter") join(); }; }
+  if ($("#rejoin")) $("#rejoin").onclick = join;
   $("#edit").onclick = () => { st.view = "build"; st.step = 1; save(); render(); };
   $("#fixL").onclick = () => { st.view = "build"; st.step = 6; save(); render(); };
   $("#toTest").onclick = () => { st.view = "test"; save(); render(); scrollTo(0, 0); };
@@ -346,6 +358,7 @@ function renderResults(res, data, A) {
     <div class="actions no-print" style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end"><button class="btn" onclick="window.print()">Print my results</button></div></div>`;
   $("#out").scrollIntoView({ behavior: "smooth" });
 }
+{ const q = new URLSearchParams(location.search).get("gw"); if (q && /^\d{4}$/.test(q)) { if (st.gw !== q) { st.gw = q; st.gwJoined = false; } if (st.built) st.view = "card"; save(); } }
 render();
 </script>
 </body>
