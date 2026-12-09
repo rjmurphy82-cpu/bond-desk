@@ -63,6 +63,11 @@ async function refresh() {
   catch (e) { if (/No gallery walk/.test(e.message)) { localStorage.removeItem(KEY); sess = null; err = "That gallery walk expired. Start a new one."; return menu(); } err = e.message; }
 }
 async function start() { stop(); await refresh(); if (!sess) return; poll = setInterval(refresh, 2000); timer = setInterval(tick, 250); }
+async function endWalk() {
+  if (!confirm("End this gallery walk? The code will stop working and you can start a new one.")) return;
+  try { await api({ action: "host", code: sess.code, hostKey: sess.hostKey, op: "end" }); } catch (e) {}
+  stop(); localStorage.removeItem(KEY); sess = null; S = null; err = ""; menu();
+}
 async function host(op, extra = {}) { try { const r = await api({ action: "host", code: sess.code, hostKey: sess.hostKey, op, ...extra }); skew = r.now - Date.now(); S = r; err = ""; render(); } catch (e) { err = e.message; render(); } }
 const players = () => S.players.map((p, i) => ({ ...p, gid: S.gids[i] }));
 function tick() {
@@ -83,24 +88,24 @@ function render() {
         ${err ? `<div class="err">${esc(err)}</div>` : ""}
         <div class="plist" style="margin-top:12px">${P.map(p => `<div class="pl"><span class="st">${p.station}</span><div><div class="nm">${esc(p.name)}</div><div class="th">${(p.fams || []).map(f => `<span class="fam">${esc(f)}</span>`).join("")}${esc(p.theory || "")}</div></div><button class="x" data-rm="${esc(p.gid)}" title="Remove">×</button></div>`).join("") || `<div class="sub">Waiting for students to join...</div>`}</div>
         ${P.length >= 2 && P.length - 1 < S.rounds ? `<div class="foot">With ${P.length} students there's time for ${P.length - 1} round${P.length === 2 ? "" : "s"}.</div>` : ""}</div></div>
-      <div class="row" style="margin-top:14px"><button class="btn ghost" id="menu">Menu</button></div>`;
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="menu">Menu</button><button class="btn ghost" id="endW">■ End this walk</button></div>`;
     $("#rounds").onchange = $("#mins").onchange = () => host("settings", { rounds: +$("#rounds").value, mins: +$("#mins").value });
     $("#go").onclick = () => host("next");
     $$("[data-rm]").forEach(b => b.onclick = () => { if (confirm("Remove this student from the gallery walk?")) host("remove", { gid: b.dataset.rm }); });
-    $("#menu").onclick = menu; return;
+    $("#menu").onclick = menu; $("#endW").onclick = endWalk; return;
   }
   if (S.round > R) {
     $("#app").innerHTML = `${top}<div class="card done"><h2>Gallery walk complete</h2><p>Go back to <b>your own</b> station. Read the feedback on your sheet, then finish <b>After the gallery walk</b>.</p><p style="font-size:20px;color:#5C5C5C">Then: fix a loophole or change a rule, and run your backtest.</p>
-      <div class="row" style="justify-content:center;margin-top:20px"><button class="btn ghost" id="back">← Back to round ${R}</button><button class="btn" id="menu">Menu</button></div></div>`;
-    $("#back").onclick = () => host("back"); $("#menu").onclick = menu; return;
+      <div class="row" style="justify-content:center;margin-top:20px"><button class="btn ghost" id="back">← Back to round ${R}</button><button class="btn" id="menu">Menu</button><button class="btn red" id="endW">■ End and start a new walk</button></div></div>`;
+    $("#back").onclick = () => host("back"); $("#menu").onclick = menu; $("#endW").onclick = endWalk; return;
   }
   const rot = rotation(P, R)[S.round - 1] || [], list = [...rot].sort((a, b) => a.from.name.localeCompare(b.from.name));
   $("#app").innerHTML = `${top}<div class="rhead"><div class="rtitle">Round ${S.round}<small>of ${R}</small></div><div class="timer" id="timer">0:00</div>
-    <div class="row" style="margin-left:auto"><button class="btn ghost" id="add">+30s</button><button class="btn ghost" id="pauseB">❚❚ Pause</button><button class="btn ghost" id="back">← Back</button><button class="btn red" id="next">${S.round < R ? `Next: round ${S.round + 1} →` : "Finish →"}</button></div></div>
+    <div class="row" style="margin-left:auto"><button class="btn ghost" id="add">+30s</button><button class="btn ghost" id="pauseB">❚❚ Pause</button><button class="btn ghost" id="back">← Back</button><button class="btn ghost" id="endW">■ End</button><button class="btn red" id="next">${S.round < R ? `Next: round ${S.round + 1} →` : "Finish →"}</button></div></div>
     ${err ? `<div class="err">${esc(err)}</div>` : ""}
     <div class="go">${list.map(x => `<div class="g"><span class="a">${esc(x.from.name)}</span><span class="arr">→</span><span class="b">${esc(x.to.name)}<span>${x.to.station}</span></span></div>`).join("")}</div>
     <div class="foot">Find your name. Go to that classmate's station, read their Theory Card, and fill in <b>one box</b> on your feedback sheet. Don't touch their iPad.</div>`;
-  $("#add").onclick = () => host("add30"); $("#pauseB").onclick = () => host("pause"); $("#back").onclick = () => host("back"); $("#next").onclick = () => host("next");
+  $("#endW").onclick = endWalk; $("#add").onclick = () => host("add30"); $("#pauseB").onclick = () => host("pause"); $("#back").onclick = () => host("back"); $("#next").onclick = () => host("next");
   tick();
 }
 if (sess) start(); else menu();

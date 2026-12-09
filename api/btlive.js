@@ -89,6 +89,7 @@ export default async function handler(req, res) {
           const m = b.moment; st.moment = m && typeof m === "object" ? { id: clean(m.id, 40), t: clean(m.t, 80), d: clean(m.d, 300), ask: clean(m.ask, 300), kind: clean(m.kind, 10) } : null; }
         else if (op === "seek") { st.moment = null; st.idx0 = Math.max(0, Math.min(last, Math.round(+b.at || 0))); if (!st.paused) st.t0 = now; if (st.phase === "lobby") st.phase = "run"; }
         else if (op === "lobby") { st.moment = null; await kv([["DEL", K(code).v]]); st.phase = "lobby"; st.idx0 = 0; st.paused = true; st.t0 = null; }
+        else if (op === "end") { await kv([["DEL", K(code).s, K(code).p, K(code).v]]); return res.status(200).json({ ended: true }); }
         else if (op === "remove") { await kv([["HDEL", K(code).p, clean(b.gid, 40)]]); }
         else throw new LiveError("bad_op", "Unknown action.");
         await kv([["SET", K(code).s, JSON.stringify(st), "EX", TTL]]);

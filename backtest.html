@@ -432,7 +432,7 @@ const cardHTML = () => drawCard(snap());
 function renderCard() {
   const joined = st.gw && st.gwJoined;
   $("#form").innerHTML = `<div class="panel no-present no-print">${joined
-      ? `<div class="row"><span style="font-weight:700;color:var(--good)">✓ Joined gallery walk ${esc(st.gw)} as Station ${esc(st.station)}</span><button class="btn" id="rejoin">Update my name</button><span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn main" id="present">⛶ Show full screen for the gallery walk</button></div>`
+      ? `<div class="row"><span style="font-weight:700;color:var(--good)">✓ Joined gallery walk ${esc(st.gw)} as Station ${esc(st.station)}</span><button class="btn" id="rejoin">Update my name</button><button class="btn" id="leaveGw">Leave walk</button><span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn main" id="present">⛶ Show full screen for the gallery walk</button></div>`
       : `<div class="lbl">Join the gallery walk</div><div class="row"><label for="gwc" style="font-weight:700">Code on the board:</label><input class="f num" id="gwc" inputmode="numeric" maxlength="4" value="${esc(st.gw || "")}" style="width:110px"><button class="btn main" id="join">Join</button>
         <span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn" id="present">⛶ Full screen</button></div><div class="note">You'll get a station number. Then show your card full screen and leave your iPad on your desk.</div>`}<div id="gwmsg"></div></div>
     ${cardHTML()}
@@ -447,6 +447,7 @@ function renderCard() {
   };
   if ($("#join")) { $("#join").onclick = join; $("#gwc").onkeydown = e => { if (e.key === "Enter") join(); }; }
   if ($("#rejoin")) $("#rejoin").onclick = join;
+  if ($("#leaveGw")) $("#leaveGw").onclick = () => { st.gw = ""; st.gwJoined = false; st.station = ""; save(); history.replaceState(null, "", location.pathname); renderCard(); };
   $("#edit").onclick = () => { st.view = "build"; st.step = 1; save(); render(); };
   $("#fixL").onclick = () => { st.view = "build"; st.step = 6; save(); render(); };
   $("#toTest").onclick = () => { st.view = "test"; save(); render(); scrollTo(0, 0); };
@@ -528,7 +529,7 @@ async function livePoll() {
   if (!LV) return;
   try { const s = await lvApi({ action: "state", code: LV.code, gid: gwId() }); LV.skew = s.now - Date.now(); LV.S = s; LV.lastF = -2;
     if (!s.joined || s.myYears !== s.years) { const c = LV.code; stopLive(); liveJoin(c); } }
-  catch (e) { if (/No class run/.test(e.message)) { stopLive(); st.live = ""; save(); renderTest(); } }
+  catch (e) { if (/No class run/.test(e.message)) { const done = LV && LV.done; stopLive(); st.live = ""; save(); renderTest(); $("#live").insertAdjacentHTML("afterbegin", `<div class="note" style="margin:0 0 8px"><b>Your teacher ended the class run.</b>${done ? " Your results are saved." : " You can run your backtest on your own below."}</div>`); } }
 }
 function livePos() { const S = LV.S; if (S.phase === "lobby") return -1; const L = LV.years * 12; return Math.min(L, S.paused ? S.idx0 : S.idx0 + (Date.now() + LV.skew - S.t0) / S.ms); }
 function liveLoop() {

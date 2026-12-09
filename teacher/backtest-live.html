@@ -78,6 +78,11 @@ async function refresh() {
 }
 function take(r) { skew = r.now - Date.now(); const sig = JSON.stringify([r.phase, r.years, r.ms, r.idx0, r.t0, r.paused, r.auto, r.players.map(p => [p.name, p.years, p.at]), r.moment, r.votes]); const changed = sig !== lastView; S = r; if (changed) { lastView = sig; lastF = -1; render(); } }
 async function start() { stopAll(); await refresh(); if (!sess) return; poll = setInterval(refresh, 2500); loop(); }
+async function endRun() {
+  if (!confirm("End this class run? Students will be sent back to their own screens, and the code will stop working.")) return;
+  try { await api({ action: "host", code: sess.code, hostKey: sess.hostKey, op: "end" }); } catch (e) {}
+  stopAll(); localStorage.removeItem(KEY); sess = null; S = null; lastView = ""; fired.clear(); leader = null; err = ""; menu();
+}
 async function host(op, extra = {}) { try { const r = await api({ action: "host", code: sess.code, hostKey: sess.hostKey, op, ...extra }); take(r); err = ""; } catch (e) { err = e.message; render(); } }
 
 function loop() {
@@ -117,13 +122,13 @@ function render() {
         <button class="btn red" id="go" ${ok.length < 1 ? "disabled" : ""}>▶ Start the run</button></div></div>
         ${err ? `<div class="err">${esc(err)}</div>` : ""}
         <div class="plist">${P.map(p => `<div class="pl ${p.years === S.years ? "" : "off"}"><div><div class="nm">${esc(p.name)}</div><div class="th">${esc(p.theory || "My Theory")}${p.years === S.years ? "" : " · updating to " + S.years + " years"}</div></div><button class="rm" data-rm="${esc(p.gid)}" title="Remove">✕</button></div>`).join("")}</div></div></div>
-      <div class="row" style="margin-top:14px"><button class="btn ghost" id="menu">Menu</button></div>`;
+      <div class="row" style="margin-top:14px"><button class="btn ghost" id="menu">Menu</button><button class="btn ghost" id="end">■ End this run</button></div>`;
     $("#yrs").onchange = () => host("settings", { years: +$("#yrs").value });
     $("#spd").onchange = () => host("settings", { ms: +$("#spd").value });
     $("#auto").onchange = () => host("settings", { auto: $("#auto").checked });
     $("#go").onclick = () => { evAt = null; fired.clear(); leader = null; host("play"); };
     $$("[data-rm]").forEach(b => b.onclick = () => { if (confirm("Remove this student from the class run?")) host("remove", { gid: b.dataset.rm }); });
-    $("#menu").onclick = menu; return;
+    $("#menu").onclick = menu; $("#end").onclick = endRun; return;
   }
   if (!ok.length) { $("#app").innerHTML = `${top}<div class="card">No students are on ${S.years} years yet. <button class="btn" id="lob">Back to the lobby</button></div>`; $("#lob").onclick = () => host("lobby"); return; }
   const M = ok[0].months;
@@ -131,7 +136,7 @@ function render() {
     <div class="prog"><div class="track"><div class="fill" id="fill"></div></div><div class="yrs">${M.filter((m, i) => m.endsWith("-01") || i === 0).map(m => `<span>${m.slice(0, 4)}</span>`).join("")}</div></div>
     <div class="row ctl"><button class="btn ghost" id="rs" title="Start over">⏮</button><button class="btn ghost" id="b1">−1 yr</button><button class="btn red" id="pp">${S.paused ? "▶ Play" : "❚❚ Pause"}</button><button class="btn ghost" id="f1">+1 yr</button>
       <select id="spd">${[[400, "Fast"], [800, "Medium"], [1600, "Slow"]].map(([v, t]) => `<option value="${v}" ${S.ms === v ? "selected" : ""}>${t}</option>`).join("")}</select>
-      <label class="row" style="gap:6px;font-weight:600"><input type="checkbox" id="auto" ${S.auto ? "checked" : ""}> Stop at big moments</label><button class="btn ghost" id="lob">Lobby</button></div></div>
+      <label class="row" style="gap:6px;font-weight:600"><input type="checkbox" id="auto" ${S.auto ? "checked" : ""}> Stop at big moments</label><button class="btn ghost" id="lob">Lobby</button><button class="btn ghost" id="end">■ End run</button></div></div>
     ${err ? `<div class="err">${esc(err)}</div>` : ""}
     <div id="body"></div>`;
   const cur = () => Math.floor(pos());
@@ -141,6 +146,7 @@ function render() {
   $("#f1").onclick = () => { evAt = null; host("seek", { at: Math.min(last(), cur() + 12) }); };
   $("#spd").onchange = () => host("settings", { ms: +$("#spd").value });
   $("#auto").onchange = () => host("settings", { auto: $("#auto").checked });
+  $("#end").onclick = endRun;
   $("#lob").onclick = () => { if (confirm("Go back to the lobby? The run restarts from the beginning.")) { fired.clear(); leader = null; host("lobby"); } };
   draw(Math.floor(pos()));
 }
@@ -226,7 +232,9 @@ function finalBoard(rows, B, M) {
     ${rows.map((x, k) => { const d = x.v - end, pr = { yes: "Beat", no: "Not beat", same: "Tie" }[x.p.pred && x.p.pred.beat] || "–", okP = x.p.pred && x.p.pred.beat === actual(x.p);
       return `<tr><td class="rk">${k + 1}</td><td><span class="n">${esc(x.p.name)}</span><div class="tn">${esc(x.p.theory || "")}</div></td><td>${money(x.v)}</td><td class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${money(Math.abs(d))}</td><td>${worst(x.p.values, L).toFixed(0)}%</td><td>${tradesTo(x.p.trades, L)}</td><td>${pr} ${okP ? "✓" : ""}</td></tr>`; }).join("")}
     </table></div>
+    <div class="row" style="justify-content:center;margin:14px 0"><button class="btn red" id="end2">■ End this run and start a new one</button></div>
     <div class="card" style="margin-top:12px;font-size:20px;line-height:1.5"><div class="lbl">Talk about it</div>Did the most money and the smoothest ride come from the same theory? Would you trade some money for a smaller drop? Look at the gut checks: when did the most people want to break their rules, and was that a good time to sell? Every trade has a real cost in fees and taxes. Which theory would you actually be able to stick with for 10 years?</div>`;
+  if ($("#end2")) $("#end2").onclick = endRun;
 }
 if (sess) start(); else menu();
 </script>

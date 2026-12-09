@@ -70,6 +70,7 @@ export default async function handler(req, res) {
       else if (op === "back") { st.round = Math.max(0, st.round - 1); st.ends = st.round ? now + st.mins * 60000 : null; st.paused = null; }
       else if (op === "add30") { if (st.paused) st.paused += 30000; else if (st.ends) st.ends = Math.max(st.ends, now) + 30000; }
       else if (op === "pause") { if (st.paused) { st.ends = now + st.paused; st.paused = null; } else if (st.ends) { st.paused = Math.max(0, st.ends - now); st.ends = null; } }
+      else if (op === "end") { await kv([["DEL", K(code).s, K(code).p, K(code).n]]); return res.status(200).json({ ended: true }); }
       else if (op === "remove") { await kv([["HDEL", K(code).p, clean(b.gid, 40)]]); }
       else throw new GwError("bad_op", "Unknown action.");
       await kv([["SET", K(code).s, JSON.stringify(st), "EX", TTL]]);
