@@ -86,16 +86,17 @@ const money = v => "$" + Math.round(v).toLocaleString("en-US");
 const pc = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d) + "%";
 const cls = v => v >= 0 ? "pos" : "neg";
 const FAMS = [["Value", "Buy it for less than it's worth"], ["Growth", "Buy what's growing fastest"], ["Momentum", "Ride what's rising"], ["Contrarian", "Buy what everyone fears"], ["Index", "Own the whole market"], ["Balanced", "A mix for every season"]];
+const LEG_IDEA = { "Benjamin Graham": "Value, margin of safety", "Warren Buffett": "Wonderful companies, held for years", "Peter Lynch": "Growth at a fair price", "Philip Fisher": "Outstanding growers", "John Templeton": "Buy maximum fear", "John Bogle": "Own the whole market", "Ray Dalio": "Balanced for every season", "Jesse Livermore": "Ride the trend, cut losers" };
 const LEGENDS = ["Benjamin Graham", "Warren Buffett", "Peter Lynch", "Philip Fisher", "John Templeton", "John Bogle", "Ray Dalio", "Jesse Livermore"];
 const STRESS = ["The market crashes 35% in six months, like 2020 or 2008. Everyone is selling.", "A stock you don't own doubles in a year. Your friends all own it.", "The market goes nowhere for 3 years.", "One investment grows to half of your portfolio."];
 const STEPS = ["What do you believe?", "What can you own?", "Your rules", "Your pledge", "Stress test", "Loophole swap", "Before the backtest"];
 const MOS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = m => MOS[+m.slice(5) - 1] + " " + m.slice(0, 4);
 const KEY = "d214-backtest-v1";
-const blank = () => ({ view: "build", step: 1, built: false, who: "", station: "", fams: [], belief: "", legend: "", leftOut: "", never: "", evenIf: "", stress: ["", "", "", ""], loophole: "", fix: "", risk: "", debrief: ["", "", "", ""], res: null, resBy: {}, years: 10, tb: "", submitted: null,
+const blank = () => ({ view: "build", step: 1, built: false, who: "", station: "", fams: [], belief: "", legend: "", legends: [], leftOut: "", never: "", evenIf: "", stress: ["", "", "", ""], loophole: "", fix: "", risk: "", debrief: ["", "", "", ""], res: null, resBy: {}, years: 10, tb: "", submitted: null,
   name: "", assets: ["SPY"], custom: "", kind: "", mix: { w: { SPY: 100 }, cash: 0, reb: "year", band: 0 },
   rules: { buy: { m: "t6", dir: "above", n: 10 }, sell: { m: "gain", dir: "above", n: 50 }, sellOn: false, stop: "", each: 25, max: 25, cash: 0, idle: "cash", check: "month" }, pred: { beat: "", dd: "", trades: "" } });
-let st = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mix && s.rules) return { ...blank(), ...s }; } catch (e) {} return blank(); })();
+let st = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mix && s.rules) { const o = { ...blank(), ...s }; if (!o.legends.length && o.legend) o.legends = [o.legend]; return o; } } catch (e) {} return blank(); })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 const customList = () => [...new Set(String(st.custom).toUpperCase().split(/[\s,]+/).filter(Boolean))].slice(0, 4);
 const allAssets = () => [...st.assets, ...customList().filter(t => !st.assets.includes(t))];
@@ -125,8 +126,8 @@ function stepBody(n) {
   if (n === 1) return `${fld("who", "Your name")}
     <div class="field"><label>Circle your family (pick one, or mix two)</label><div class="fam">${FAMS.map(([f, d]) => `<button data-fam="${f}" class="${st.fams.includes(f) ? "on" : ""}"><b>${f}</b><span>${esc(d)}</span></button>`).join("")}</div></div>
     ${fld("belief", "My belief in one sentence: \"I believe the way to make money investing is ...\"", "...buying great companies when everyone is scared of them", true)}
-    <div class="field"><label for="f_legend">The legend whose ideas I'm borrowing most</label><select class="f" id="f_legend" data-f="legend"><option value="">Pick a legend...</option>${LEGENDS.map(l => opt(l, st.legend, l)).join("")}</select></div>
-    ${fld("leftOut", "The one idea of his I'm leaving out", "...he bet big on single stocks; I spread my money out")}`;
+    <div class="field"><label>The legends whose ideas I'm borrowing (pick one, or mix two)</label><div class="fam">${LEGENDS.map(l => `<button data-leg="${esc(l)}" class="${st.legends.includes(l) ? "on" : ""}"><b>${esc(l.split(" ").pop())}</b><span>${esc(LEG_IDEA[l])}</span></button>`).join("")}</div></div>
+    ${fld("leftOut", st.legends.length > 1 ? "One idea of theirs I'm leaving out" : "The one idea of his I'm leaving out", "...he bet big on single stocks; I spread my money out")}`;
   if (n === 2) return `<div class="hint">Check everything your theory is allowed to buy. Fewer is easier to test.</div>
     <div class="chips">${FUNDS.map(([T, nm, d]) => `<button class="chipb ${st.assets.includes(T) ? "on" : ""}" data-a="${T}"><span class="tk">${T}</span><b>${esc(nm)}</b><span>${esc(d)}</span></button>`).join("")}</div>
     <div class="row" style="margin-top:10px"><label for="cu" style="font-weight:600">Specific companies (up to 4 ticker symbols):</label><input class="f" id="cu" placeholder="AAPL, KO, NVDA" value="${esc(st.custom)}" style="flex:1;min-width:180px"></div>
@@ -190,6 +191,7 @@ function readForm() {
 function wire() {
   $$("#form input, #form select, #form textarea").forEach(el => el.onchange = () => { readForm(); if (el.dataset.w != null || el.id === "w_cash" || el.id === "cu") renderBuild(); });
   $$("[data-a]").forEach(b => b.onclick = () => { readForm(); const T = b.dataset.a; st.assets = st.assets.includes(T) ? st.assets.filter(x => x !== T) : [...st.assets, T]; save(); renderBuild(); });
+  $$("[data-leg]").forEach(b => b.onclick = () => { readForm(); const l = b.dataset.leg; st.legends = st.legends.includes(l) ? st.legends.filter(x => x !== l) : [...st.legends, l].slice(-2); st.legend = st.legends.join(" and "); save(); renderBuild(); });
   $$("[data-fam]").forEach(b => b.onclick = () => { readForm(); const f = b.dataset.fam; st.fams = st.fams.includes(f) ? st.fams.filter(x => x !== f) : [...st.fams, f].slice(-2); save(); renderBuild(); });
   $$("[data-k]").forEach(b => b.onclick = () => { readForm(); st.kind = b.dataset.k; save(); renderBuild(); });
   $$("[data-step]").forEach(b => b.onclick = () => { readForm(); st.step = +b.dataset.step; save(); renderBuild(); });
@@ -253,7 +255,7 @@ function ruleLines() {
   return out;
 }
 function snap() {
-  return { v: 1, who: st.who, station: st.station, fams: st.fams, belief: st.belief, legend: st.legend, leftOut: st.leftOut, never: st.never, evenIf: st.evenIf, stress: st.stress, risk: st.risk,
+  return { v: 1, who: st.who, station: st.station, fams: st.fams, belief: st.belief, legend: st.legends.join(" and "), legends: st.legends, leftOut: st.leftOut, never: st.never, evenIf: st.evenIf, stress: st.stress, risk: st.risk,
     name: st.name, own: allAssets().map(T => [T, nameOf(T)]), rules: ruleLines(), pred: st.pred, loophole: st.loophole, fix: st.fix, debrief: st.debrief, res: allRes()[0] || st.res, results: allRes() };
 }
 function allRes() { const b = st.resBy || {}; const a = [b[10], b[15]].filter(Boolean); return a.length ? a : st.res ? [st.res] : [];
