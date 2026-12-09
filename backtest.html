@@ -62,7 +62,8 @@ textarea.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--l
 .prin{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}.princ{background:var(--redsoft);border-radius:10px;padding:10px 14px}.princ ol{margin:4px 0 0;padding-left:22px;font-size:15.5px;line-height:1.4}.princ li{margin:3px 0}.field>label{display:block;font-weight:700;margin-bottom:4px}
 .nav2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 .stressq{font-weight:700;margin:12px 0 4px}
-.lvpanel{border:2px solid var(--red)}.lvwait{font-size:16px}.lvdate{font-family:var(--display);font-size:34px;font-weight:700;line-height:1.1}
+.lvpanel{border:2px solid var(--red)}.lvmo{background:#111;color:#fff;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15.5px;line-height:1.4}.lvmo.boom{background:#0F3D1E}.lvmo .t{font-family:var(--display);font-size:24px;font-weight:700}.lvmo .sub{margin-top:6px;color:#e6e6e6}
+.gutq{margin-top:10px;font-weight:700;color:#ffb3bf}.gutb{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.gutb .btn{background:#fff;color:#111;font-size:14px;padding:6px 12px}.gutb .btn.on{background:#C1102F;color:#fff}.lvwait{font-size:16px}.lvdate{font-family:var(--display);font-size:34px;font-weight:700;line-height:1.1}
 .lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.lvgrid .k{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.lvgrid .v{font-family:var(--display);font-size:22px;font-weight:700}
 @media(max-width:700px){.lvgrid{grid-template-columns:repeat(3,1fr)}}
 .pq{display:flex;gap:12px;margin:0 0 16px}.pn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;text-align:center;line-height:28px}.pq>div:last-child{flex:1}
@@ -102,6 +103,7 @@ body.present .tc-foot{padding:calc(var(--k,1)*1.3vw) calc(var(--k,1)*2.4vw);gap:
 <script src="/site.js"></script>
 <script type="module">
 import { FUNDS, MEASURES, EXAMPLES, CASH, BENCH, START, run } from "/bt-engine.js";
+import { GUT } from "/btl-moments.js";
 import { CSS as CARD_CSS, cardHTML as drawCard, finalHTML, chartSVG, DEBRIEF } from "/theory-card.js";
 document.head.insertAdjacentHTML("beforeend", `<style>${CARD_CSS}</style>`);
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -514,10 +516,10 @@ async function liveJoin(code) {
   try {
     const s0 = await lvApi({ action: "state", code, gid: gwId() });
     const years = s0.years, { res, j, A } = await compute(years);
-    const tc = res.months.map(() => 0); res.log.forEach(t => { const k = res.months.indexOf(t.m); if (k > 0 || (k === 0 && t.act !== "Buy")) tc[k]++; });
-    const s1 = await lvApi({ action: "join", code, gid: gwId(), name: st.who, theory: st.name || "My Theory", fams: st.fams, years, months: res.months, values: res.values, bench: res.bench, trades: tc, pred: { beat: st.pred.beat, dd: st.pred.dd } });
+    const tc = res.months.map(() => 0), sc = res.months.map(() => 0); res.log.forEach(t => { const k = res.months.indexOf(t.m); if (k > 0 || (k === 0 && t.act !== "Buy")) { tc[k]++; if (t.act === "Sell") sc[k]++; } });
+    const s1 = await lvApi({ action: "join", code, gid: gwId(), name: st.who, theory: st.name || "My Theory", fams: st.fams, years, months: res.months, values: res.values, bench: res.bench, trades: tc, sells: sc, pred: { beat: st.pred.beat, dd: st.pred.dd } });
     st.live = code; st.years = years; save();
-    stopLive(); LV = { code, S: s1, skew: s1.now - Date.now(), res, j, A, years, tc, lastF: -2, done: false };
+    stopLive(); LV = { code, S: s1, skew: s1.now - Date.now(), res, j, A, years, tc, lastF: -2, done: false, votes: {} };
     $("#out").innerHTML = "";
     LV.poll = setInterval(livePoll, 2000); liveLoop();
   } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>${liveForm(code)}`; wireLiveForm(); if (/No class run/.test(e.message)) { st.live = ""; save(); } }
@@ -548,9 +550,23 @@ function liveLoop() {
     <div class="lvgrid"><div><div class="k">My theory</div><div class="v">${money(v)}</div></div><div><div class="k">S&amp;P 500</div><div class="v">${money(b)}</div></div>
       <div><div class="k">vs S&amp;P 500</div><div class="v ${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${money(Math.abs(d))}</div></div><div><div class="k">Off my high</div><div class="v ${dd >= 15 ? "neg" : ""}">${dd.toFixed(0)}%</div></div><div><div class="k">My trades</div><div class="v">${tr}</div></div></div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="6" x2="${W - 6}" y1="${Y(10000)}" y2="${Y(10000)}" stroke="#bbb" stroke-dasharray="4 4"/><path d="${path(res.bench)}" fill="none" stroke="#111" stroke-width="2.5"/><path d="${path(res.values)}" fill="none" stroke="#C1102F" stroke-width="3"/></svg>
+    ${liveMoment(f)}
     <div class="note"><span style="color:#C1102F;font-weight:700">Red</span> is you. <b>Black</b> is the S&amp;P 500.${LV.tc[f] ? ` <b>Your rules traded this month.</b>` : ""}</div>${leaveBtn()}`;
-  wireLeave();
+  wireLeave(); wireGut();
 }
+function liveMoment(f) {
+  const mo = LV.S.paused && LV.S.moment; if (!mo) return "";
+  const mine = LV.res.log.filter(t => t.m === LV.res.months[f] && !(f === 0 && t.act === "Buy"));
+  const pick = LV.votes[mo.id];
+  return `<div class="lvmo ${mo.kind === "boom" ? "boom" : ""}"><div class="t">${esc(mo.t)}</div><div>${esc(mo.d)}</div>
+    <div class="sub"><b>What my rules did this month:</b> ${mine.length ? mine.map(t => `${t.act === "Sell" ? "Sold" : "Bought"} ${money(t.amt)} of ${esc(nameOf(t.T))}`).join("; ") : "Nothing. My rules said to hold."}</div>
+    ${st.never ? `<div class="sub"><b>My pledge:</b> I will never ${esc(st.never)}${st.evenIf ? `, even if ${esc(st.evenIf)}` : ""}.</div>` : ""}
+    <div class="sub"><b>Think:</b> ${esc(mo.ask)}</div>
+    <div class="gutq">Gut check: if this were your real money, would you really follow your rules right now?</div>
+    <div class="gutb">${GUT.map(([k, t]) => `<button class="btn ${pick === k ? "on" : ""}" data-gut="${k}">${esc(t)}</button>`).join("")}</div></div>`;
+}
+function wireGut() { $$("[data-gut]").forEach(b => b.onclick = async () => { const mo = LV && LV.S.moment; if (!mo) return; LV.votes[mo.id] = b.dataset.gut; LV.lastF = -2;
+  try { await lvApi({ action: "vote", code: LV.code, gid: gwId(), mid: mo.id, choice: b.dataset.gut }); } catch (e) {} }); }
 const leaveBtn = () => `<div style="margin-top:8px"><button class="btn" id="lvLeave" style="font-size:14px;padding:6px 12px">Leave class run</button></div>`;
 function wireLeave() { const b = $("#lvLeave"); if (b) b.onclick = () => { stopLive(); st.live = ""; save(); renderTest(); }; }
 const liveForm = code => `<div class="row"><input class="f num" id="lvCode" inputmode="numeric" maxlength="4" placeholder="1234" value="${esc(code || "")}" style="width:110px"><button class="btn main" id="lvJoin">Join the class run</button></div>`;

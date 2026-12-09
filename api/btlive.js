@@ -18,7 +18,7 @@ const kv = mem || (URL_ && TOKEN ? upstash : null);
 const TTL = 6 * 3600;
 const SPEEDS = [400, 800, 1600];   // ms per month: about 5, 10 or 20 seconds per year
 class LiveError extends Error { constructor(code, msg, status = 400) { super(msg); this.code = code; this.status = status; } }
-const K = c => ({ s: `btl:${c}:s`, p: `btl:${c}:p` });
+const K = c => ({ s: `btl:${c}:s`, p: `btl:${c}:p`, v: `btl:${c}:v` });
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
 const parse = v => typeof v === "string" ? JSON.parse(v) : v;
 
@@ -31,7 +31,7 @@ async function load(code) {
   players.sort((a, b) => a.at - b.at);
   return { st: parse(s), players };
 }
-const pub = st => ({ phase: st.phase, years: st.years, ms: st.ms, idx0: st.idx0, t0: st.t0, paused: st.paused, auto: st.auto, now: Date.now() });
+const pub = st => ({ phase: st.phase, years: st.years, ms: st.ms, idx0: st.idx0, t0: st.t0, paused: st.paused, auto: st.auto, moment: st.paused ? st.moment || null : null, now: Date.now() });
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -56,14 +56,22 @@ export default async function handler(req, res) {
       if (!gid || !name) throw new LiveError("no_name", "Add your name in step 01 first.");
       const n = +b.years === 15 ? 15 : 10, len = n * 12 + 1;
       const nums = (x, cap) => Array.isArray(x) && x.length === len && x.every(v => Number.isFinite(+v) && +v >= 0 && +v < cap) ? x.map(v => Math.round(+v)) : null;
-      const values = nums(b.values, 1e8), bench = nums(b.bench, 1e8), trades = nums(b.trades, 1000);
+      const values = nums(b.values, 1e8), bench = nums(b.bench, 1e8), trades = nums(b.trades, 1000), sells = b.sells == null ? trades.map(() => 0) : nums(b.sells, 1000);
       const months = Array.isArray(b.months) && b.months.length === len && b.months.every(m => /^\d{4}-\d{2}$/.test(m)) ? b.months : null;
-      if (!values || !bench || !trades || !months) throw new LiveError("bad_data", "Your backtest data didn't come through. Try again.");
+      if (!values || !bench || !trades || !sells || !months) throw new LiveError("bad_data", "Your backtest data didn't come through. Try again.");
       const p = b.pred || {};
-      const rec = { name, theory: clean(b.theory, 60), fams: (Array.isArray(b.fams) ? b.fams : []).slice(0, 2).map(f => clean(f, 20)), years: n, months, values, bench, trades,
+      const rec = { name, theory: clean(b.theory, 60), fams: (Array.isArray(b.fams) ? b.fams : []).slice(0, 2).map(f => clean(f, 20)), years: n, months, values, bench, trades, sells,
         pred: { beat: clean(p.beat, 8), dd: clean(p.dd, 4) }, at: Date.now() };
       await kv([["HSET", K(code).p, gid, JSON.stringify(rec)], ["EXPIRE", K(code).p, TTL]]);
       return res.status(200).json({ ok: true, ...pub(st) });
+    }
+    if (a === "vote") {
+      const { st } = await load(code);
+      const gid = clean(b.gid, 40), mid = clean(b.mid, 40), choice = ["yes", "unsure", "no"].includes(b.choice) ? b.choice : null;
+      if (!gid || !mid || !choice) throw new LiveError("bad_vote", "Pick an answer.");
+      if (!st.paused || !st.moment || st.moment.id !== mid) throw new LiveError("closed", "That question is closed.", 409);
+      await kv([["HSET", K(code).v, mid + "|" + gid, choice], ["EXPIRE", K(code).v, TTL]]);
+      return res.status(200).json({ ok: true });
     }
     if (a === "host" || a === "hoststate") {
       const { st, players } = await load(code);
@@ -76,16 +84,19 @@ export default async function handler(req, res) {
           if (b.ms != null) { const p0 = pos(); st.ms = SPEEDS.includes(+b.ms) ? +b.ms : 800; if (!st.paused) { st.idx0 = p0; st.t0 = now; } }
           if (b.auto != null) st.auto = !!b.auto;
         }
-        else if (op === "play") { if (st.phase === "lobby") { st.phase = "run"; st.idx0 = 0; } if (st.idx0 >= last) st.idx0 = 0; st.phase = "run"; st.t0 = now; st.paused = false; }
-        else if (op === "pause") { st.idx0 = b.at != null ? Math.max(0, Math.min(last, +b.at)) : pos(); st.paused = true; }
-        else if (op === "seek") { st.idx0 = Math.max(0, Math.min(last, Math.round(+b.at || 0))); if (!st.paused) st.t0 = now; if (st.phase === "lobby") st.phase = "run"; }
-        else if (op === "lobby") { st.phase = "lobby"; st.idx0 = 0; st.paused = true; st.t0 = null; }
+        else if (op === "play") { st.moment = null; if (st.phase === "lobby") { st.phase = "run"; st.idx0 = 0; } if (st.idx0 >= last) st.idx0 = 0; st.phase = "run"; st.t0 = now; st.paused = false; }
+        else if (op === "pause") { st.idx0 = b.at != null ? Math.max(0, Math.min(last, +b.at)) : pos(); st.paused = true;
+          const m = b.moment; st.moment = m && typeof m === "object" ? { id: clean(m.id, 40), t: clean(m.t, 80), d: clean(m.d, 300), ask: clean(m.ask, 300), kind: clean(m.kind, 10) } : null; }
+        else if (op === "seek") { st.moment = null; st.idx0 = Math.max(0, Math.min(last, Math.round(+b.at || 0))); if (!st.paused) st.t0 = now; if (st.phase === "lobby") st.phase = "run"; }
+        else if (op === "lobby") { st.moment = null; await kv([["DEL", K(code).v]]); st.phase = "lobby"; st.idx0 = 0; st.paused = true; st.t0 = null; }
         else if (op === "remove") { await kv([["HDEL", K(code).p, clean(b.gid, 40)]]); }
         else throw new LiveError("bad_op", "Unknown action.");
         await kv([["SET", K(code).s, JSON.stringify(st), "EX", TTL]]);
         if (op === "remove") players.splice(players.findIndex(p => p.gid === clean(b.gid, 40)), 1);
       }
-      return res.status(200).json({ ...pub(st), players });
+      const [vraw] = await kv([["HGETALL", K(code).v]]); const va = Array.isArray(vraw) ? vraw : Object.entries(vraw || {}).flat(), votes = {};
+      for (let i = 0; i < va.length; i += 2) { const mid = va[i].split("|")[0]; (votes[mid] = votes[mid] || { yes: 0, unsure: 0, no: 0 })[va[i + 1]]++; }
+      return res.status(200).json({ ...pub(st), players, votes });
     }
     throw new LiveError("bad_action", "Unknown action.");
   } catch (e) {

@@ -33,13 +33,16 @@ select{font:inherit;font-size:17px;padding:6px 10px;border-radius:8px;border:2px
 .ctl .btn{padding:9px 14px}
 .main{display:grid;grid-template-columns:1fr 470px;gap:16px;align-items:start}
 .chart svg{width:100%;height:auto;display:block}
-.ev{margin-top:12px;background:#111;color:#fff;border-radius:14px;padding:16px 20px}.ev .t{font-family:var(--display);font-size:34px;font-weight:700}.ev .d{font-size:21px;margin-top:6px;line-height:1.35}.ev .s{color:#ffb3bf;font-weight:700;font-size:19px;margin-top:8px}
-.lb{width:100%;border-collapse:collapse;font-size:16px}.lb th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#777;text-align:right;padding:4px 6px;border-bottom:2px solid #eee;background:none}.lb th:nth-child(2){text-align:left}
+.ev{margin-bottom:12px;background:#111;color:#fff;border-radius:14px;padding:16px 20px}.ev .t{font-family:var(--display);font-size:34px;font-weight:700}.ev .d{font-size:21px;margin-top:6px;line-height:1.35}.ev .s{color:#ffb3bf;font-weight:700;font-size:19px;margin-top:8px}
+.ev.boom{background:#0F3D1E}.ev .who{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:17px;margin-top:8px;color:#ddd}
+.gut{margin-top:12px;background:rgba(255,255,255,.08);border-radius:10px;padding:10px 12px}.gl{font-size:12px;font-weight:800;letter-spacing:.1em;color:#ffb3bf;margin-bottom:6px}.gr{display:grid;grid-template-columns:200px 1fr 40px;gap:10px;align-items:center;font-size:16px;margin:3px 0}.gb{height:12px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}.gb i{display:block;height:100%}.g-yes{background:#5BD17A}.g-unsure{background:#F2C94C}.g-no{background:#FF6B81}.gr b{text-align:right}
+.banner{background:#FFF4D6;border:2px solid #F2C94C;border-radius:12px;padding:8px 14px;font-size:20px;font-weight:700;margin-bottom:10px}
+.lb{width:100%;border-collapse:collapse;font-size:16px}.lb th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#777;text-align:right;padding:4px 6px;border-bottom:2px solid #eee;background:none}.lb th:nth-child(2){text-align:left}.lb th:first-child,.lb td:first-child{text-align:left}.lb td.rk{text-align:center}
 .lb td{white-space:nowrap;padding:5px 6px;border-bottom:1px solid #f0f0f0;text-align:right;vertical-align:top}.lb td:nth-child(2){text-align:left;white-space:normal}.lb .rk{font-family:var(--display);font-size:20px;color:#999;text-align:center}
 .lb .n{font-weight:700}.lb .tn{font-size:12.5px;color:#777}.lb tr.spx td{background:#f6f6f6;font-weight:700}
 .pos{color:#1E7B34}.neg{color:#C1102F}.hurt{background:#FBE7EA;color:#B00E2A;border-radius:6px;padding:0 5px;font-weight:700}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-.awards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.awards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
 .aw{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}.aw .k{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#C1102F}.aw .v{font-family:var(--display);font-size:30px;font-weight:700;margin-top:4px}.aw .s{color:#555;font-size:16px}
 </style>
 </head>
@@ -47,21 +50,13 @@ select{font:inherit;font-size:17px;padding:6px 10px;border-radius:8px;border:2px
 <div class="app" id="app"></div>
 <script type="module">
 import { qrSVG } from "/qr.js";
+import { EVENTS, DYNAMIC, GUT } from "/btl-moments.js";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const MOS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const mon = m => MOS[+m.slice(5) - 1] + " " + m.slice(0, 4), money = v => "$" + Math.round(v).toLocaleString("en-US");
 const KEY = "d214-btl-host", COLORS = ["#C1102F", "#1F5FAD", "#D99A00"];
-// Big moments in the test window. The S&P 500 drop shown with each one is computed from the real data.
-const EVENTS = {
-  "2016-01": ["The 2015 to 2016 slump", "Oil prices crashed and China's economy slowed. Stocks slid for months.", "Did anyone's rules sell? Is anyone buying?"],
-  "2018-12": ["The late 2018 drop", "Worries about rising interest rates and a trade war. Stocks fell three months in a row.", "Whose rules sold? Will they get back in before the rebound?"],
-  "2020-03": ["The COVID crash", "The fastest crash in history. In a few weeks, everyone was selling.", "Whose rules sold? Whose held? What does your pledge say to do right now?"],
-  "2020-08": ["Back to new highs", "Only five months after the crash, the S&P 500 hit a new all-time high.", "Is anyone still sitting in the money market account? What would get them back in?"],
-  "2022-09": ["The 2022 slide", "Inflation and rising interest rates. This time stocks AND bonds fell together.", "Did your bonds protect you this time? Whose theory held up best, and why?"],
-  "2025-04": ["The tariff shock", "Stocks dropped almost 20% in a few days in early April on tariff news, then bounced back within weeks.", "Monthly checks barely saw it. Is checking once a month a strength or a weakness?"]
-};
-let sess = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })(), S = null, skew = 0, err = "", poll = null, raf = null, lastF = -1, lastView = "", evAt = null;
+let sess = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })(), S = null, skew = 0, err = "", poll = null, raf = null, lastF = -1, lastView = "", evAt = null, fired = new Set(), banner = null, leader = null;
 async function api(body) { const r = await fetch("/api/btlive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.message || "Error"); return j; }
 const top = `<div class="top"><img src="/logo-214.png" alt="District 214"><a href="/teacher/">Teacher</a> | Unit 7: The Backtest Lab | Class Backtest Run</div>`;
 const joinUrl = () => location.origin + "/backtest?live=" + sess.code;
@@ -81,7 +76,7 @@ async function refresh() {
   try { const r = await api({ action: "hoststate", code: sess.code, hostKey: sess.hostKey }); take(r); err = ""; }
   catch (e) { if (/No class run/.test(e.message)) { localStorage.removeItem(KEY); sess = null; err = "That class run expired. Start a new one."; return menu(); } err = e.message; }
 }
-function take(r) { skew = r.now - Date.now(); const sig = JSON.stringify([r.phase, r.years, r.ms, r.idx0, r.t0, r.paused, r.auto, r.players.map(p => [p.name, p.years, p.at])]); const changed = sig !== lastView; S = r; if (changed) { lastView = sig; lastF = -1; render(); } }
+function take(r) { skew = r.now - Date.now(); const sig = JSON.stringify([r.phase, r.years, r.ms, r.idx0, r.t0, r.paused, r.auto, r.players.map(p => [p.name, p.years, p.at]), r.moment, r.votes]); const changed = sig !== lastView; S = r; if (changed) { lastView = sig; lastF = -1; render(); } }
 async function start() { stopAll(); await refresh(); if (!sess) return; poll = setInterval(refresh, 2500); loop(); }
 async function host(op, extra = {}) { try { const r = await api({ action: "host", code: sess.code, hostKey: sess.hostKey, op, ...extra }); take(r); err = ""; } catch (e) { err = e.message; render(); } }
 
@@ -90,12 +85,25 @@ function loop() {
   if (!S || S.phase !== "run") return;
   const p = pos(), f = Math.floor(p);
   if (f === lastF) return;
-  // auto-pause when the clock crosses a big moment
   const P = players(), M = P[0] && P[0].months;
-  if (M && S.auto && !S.paused && lastF >= 0) for (let i = lastF + 1; i <= f; i++) if (EVENTS[M[i]]) { lastF = i; evAt = i; S = { ...S, paused: true, idx0: i }; host("pause", { at: i }); draw(i); return; }
+  if (M && !S.paused && lastF >= 0) for (let i = lastF + 1; i <= f; i++) {
+    const m = momentAt(i, P, M);
+    if (m && S.auto) { lastF = i; S = { ...S, paused: true, idx0: i, moment: m }; host("pause", { at: i, moment: m }); draw(i); return; }
+    const top = [...P].sort((a, b) => b.values[i] - a.values[i])[0];
+    if (top && leader && top !== leader && i > 3) banner = { txt: `New leader: ${top.name} (${top.theory || "My Theory"}) takes first place in ${mon(M[i])}`, until: Date.now() + 6000 };
+    leader = top;
+  }
   lastF = f; draw(f);
 }
 
+function momentAt(i, P, M) {
+  const e = EVENTS[M[i]]; if (e) return { id: "e" + M[i], t: e.t, d: e.d, ask: e.ask, kind: e.kind };
+  const L = last();
+  if (i === L / 2 && !fired.has("half")) { fired.add("half"); const h = S.years / 2; return { id: "half", t: DYNAMIC.half.t, d: `${h} years down, ${h} to go.`, ask: DYNAMIC.half.ask, kind: "half" }; }
+  if (!fired.has("pledge")) { const hurt = P.map(p => ({ p, dd: ddNow(p.values, i) })).filter(x => x.dd >= 20).sort((a, b) => b.dd - a.dd)[0];
+    if (hurt) { fired.add("pledge"); return { id: "pledge", t: DYNAMIC.pledge.t, d: `${hurt.p.name}'s theory (${hurt.p.theory || "My Theory"}) is down ${hurt.dd.toFixed(0)}% from its high. That's the first theory in class to fall 20%.`, ask: DYNAMIC.pledge.ask, kind: "drop" }; } }
+  return null;
+}
 function render() {
   if (!S) return;
   const P = S.players || [], ok = players();
@@ -113,7 +121,7 @@ function render() {
     $("#yrs").onchange = () => host("settings", { years: +$("#yrs").value });
     $("#spd").onchange = () => host("settings", { ms: +$("#spd").value });
     $("#auto").onchange = () => host("settings", { auto: $("#auto").checked });
-    $("#go").onclick = () => { evAt = null; host("play"); };
+    $("#go").onclick = () => { evAt = null; fired.clear(); leader = null; host("play"); };
     $$("[data-rm]").forEach(b => b.onclick = () => { if (confirm("Remove this student from the class run?")) host("remove", { gid: b.dataset.rm }); });
     $("#menu").onclick = menu; return;
   }
@@ -127,13 +135,13 @@ function render() {
     ${err ? `<div class="err">${esc(err)}</div>` : ""}
     <div id="body"></div>`;
   const cur = () => Math.floor(pos());
-  $("#pp").onclick = () => S.paused ? (pos() >= last() ? host("seek", { at: 0 }).then(() => host("play")) : host("play")) : host("pause");
-  $("#rs").onclick = () => { evAt = null; host("seek", { at: 0 }); };
+  $("#pp").onclick = () => pos() >= last() ? (fired.clear(), leader = null, host("seek", { at: 0 }).then(() => host("play"))) : S.paused ? host("play") : host("pause");
+  $("#rs").onclick = () => { evAt = null; fired.clear(); leader = null; host("seek", { at: 0 }); };
   $("#b1").onclick = () => { evAt = null; host("seek", { at: Math.max(0, cur() - 12) }); };
   $("#f1").onclick = () => { evAt = null; host("seek", { at: Math.min(last(), cur() + 12) }); };
   $("#spd").onchange = () => host("settings", { ms: +$("#spd").value });
   $("#auto").onchange = () => host("settings", { auto: $("#auto").checked });
-  $("#lob").onclick = () => { if (confirm("Go back to the lobby? The run restarts from the beginning.")) host("lobby"); };
+  $("#lob").onclick = () => { if (confirm("Go back to the lobby? The run restarts from the beginning.")) { fired.clear(); leader = null; host("lobby"); } };
   draw(Math.floor(pos()));
 }
 
@@ -145,7 +153,7 @@ function draw(i) {
   const P = players(); if (!P.length || !$("#body")) return;
   const M = P[0].months, B = P[0].bench, L = last(); i = Math.max(0, Math.min(L, i));
   $("#date").textContent = mon(M[i]); $("#fill").style.width = (i / L * 100) + "%";
-  if ($("#pp")) $("#pp").textContent = S.paused ? (i >= L ? "↺ Replay" : "▶ Play") : "❚❚ Pause";
+  if ($("#pp")) $("#pp").textContent = i >= L ? "↺ Replay" : S.paused ? "▶ Play" : "❚❚ Pause";
   const rows = P.map(p => ({ p, v: p.values[i] })).sort((a, b) => b.v - a.v);
   if (i >= L) return finalBoard(rows, B, M);
   // chart
@@ -165,22 +173,29 @@ function draw(i) {
     ${ticks.map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${l - 8}" y="${Y(v) + 5}" text-anchor="end" font-size="14" fill="#888">$${(v / 1000).toFixed(0)}k</text>`).join("")}
     <line x1="${l}" x2="${W - r}" y1="${Y(10000)}" y2="${Y(10000)}" stroke="#999" stroke-dasharray="4 4"/>
     ${M.map((m, k) => m.endsWith("-01") ? `<text x="${X(k)}" y="${H - 10}" text-anchor="middle" font-size="14" fill="#888">${m.slice(0, 4)}</text>` : "").join("")}
-    ${evIdx.map(k => `<line x1="${X(k)}" x2="${X(k)}" y1="${t}" y2="${H - bm}" stroke="#C1102F" stroke-opacity=".25" stroke-width="2"/>`).join("")}
+    ${evIdx.map(k => `<line x1="${X(k)}" x2="${X(k)}" y1="${t}" y2="${H - bm}" stroke="${EVENTS[M[k]].kind === "boom" ? "#1E7B34" : "#C1102F"}" stroke-opacity=".3" stroke-width="2"/>`).join("")}
     ${P.filter(p => !top3.includes(p)).map(p => `<path d="${path(p.values)}" fill="none" stroke="#c9c9c9" stroke-width="1.6"/>`).join("")}
     <path d="${path(B)}" fill="none" stroke="#111" stroke-width="4"/>
     ${top3.map((p, k) => `<path d="${path(p.values)}" fill="none" stroke="${COLORS[k]}" stroke-width="3"/>`).join("")}
     ${labels.map(x => `<text x="${X(i) + 8}" y="${x.y + 5}" font-size="15" font-weight="${x.bold ? 700 : 500}" fill="${x.c}">${esc(x.txt)}</text>`).join("")}
   </svg>`;
-  const ev = EVENTS[M[i]] && (S.paused || evAt === i) ? EVENTS[M[i]] : null;
-  const sdd = ddNow(B, i), sold = P.filter(p => p.trades[i] > 0).length;
-  const evHTML = ev ? `<div class="ev"><div class="t">${esc(ev[0])}</div><div class="d">${esc(ev[1])}</div>
-    <div class="s">S&amp;P 500 is down ${sdd.toFixed(0)}% from its high. ${sold} of ${P.length} theories made a trade this month.</div><div class="d" style="margin-top:10px"><b>Ask:</b> ${esc(ev[2])}</div></div>` : "";
+  const mo = S.paused && S.moment ? S.moment : null;
+  const sdd = ddNow(B, i), y12 = i >= 12 ? (B[i] / B[i - 12] - 1) * 100 : null;
+  const sellers = P.filter(p => (p.sells || [])[i] > 0).map(p => p.name), buyers = P.filter(p => p.trades[i] - ((p.sells || [])[i] || 0) > 0).map(p => p.name);
+  const v = mo && S.votes && S.votes[mo.id] || { yes: 0, unsure: 0, no: 0 }, nv = v.yes + v.unsure + v.no;
+  const names = a => a.length ? a.slice(0, 8).map(esc).join(", ") + (a.length > 8 ? ` and ${a.length - 8} more` : "") : "nobody";
+  const evHTML = mo ? `<div class="ev ${mo.kind === "boom" ? "boom" : ""}"><div class="t">${esc(mo.t)}</div><div class="d">${esc(mo.d)}</div>
+    <div class="s">S&amp;P 500: ${sdd >= 1 ? `down ${sdd.toFixed(0)}% from its high` : "at its high"}${y12 != null ? ` · ${y12 >= 0 ? "+" : "−"}${Math.abs(y12).toFixed(0)}% over the last 12 months` : ""}</div>
+    <div class="who"><div><b>Sold this month:</b> ${names(sellers)}</div><div><b>Bought this month:</b> ${names(buyers)}</div></div>
+    <div class="d" style="margin-top:10px"><b>Ask:</b> ${esc(mo.ask)}</div>
+    <div class="gut"><div class="gl">GUT CHECK ON THE IPADS: ${nv} of ${P.length} answered</div>${GUT.map(([k, t]) => `<div class="gr"><span>${esc(t)}</span><div class="gb"><i class="g-${k}" style="width:${nv ? v[k] / nv * 100 : 0}%"></i></div><b>${v[k]}</b></div>`).join("")}</div></div>` : "";
+  const bn = banner && banner.until > Date.now() ? `<div class="banner">${esc(banner.txt)}</div>` : "";
   const beat = rows.filter(x => x.v > B[i]).length;
-  $("#body").innerHTML = `<div class="main"><div><div class="card chart">${svg}</div>${evHTML}</div>
+  $("#body").innerHTML = `${bn}<div class="main"><div><div class="card chart">${svg}</div></div><div>${evHTML}
     <div class="card"><div class="row" style="justify-content:space-between"><div class="lbl" style="margin:0">Leaderboard</div><div style="font-weight:700">${beat} of ${P.length} ahead of the S&amp;P 500</div></div>
     <table class="lb"><tr><th></th><th>Theory</th><th>Now</th><th>vs S&amp;P</th><th>Off high</th><th>Trades</th></tr>
     ${(() => { let out = "", spx = false; rows.forEach((x, k) => { if (!spx && x.v < B[i]) { spx = true; out += spxRow(B, i); } out += row(x, k, B, i); }); if (!spx) out += spxRow(B, i); return out; })()}
-    </table></div></div>`;
+    </table></div></div></div>`;
 }
 const spxRow = (B, i) => `<tr class="spx"><td class="rk">—</td><td><span class="sw" style="background:#111"></span>S&amp;P 500 (hold)</td><td>${money(B[i])}</td><td></td><td>${ddNow(B, i).toFixed(0)}%</td><td>0</td></tr>`;
 function row(x, k, B, i) {
@@ -192,6 +207,8 @@ function finalBoard(rows, B, M) {
   const L = last(), P = rows.map(x => x.p), end = B[L];
   const by = (f, asc) => [...P].sort((a, b) => asc ? f(a) - f(b) : f(b) - f(a))[0];
   const safest = by(p => worst(p.values, L), true), calm = by(p => tradesTo(p.trades, L), true), win = rows[0].p;
+  const lowOf = p => { let hi = p.values[0], w = 0, k = 0; p.values.forEach((x, j) => { hi = Math.max(hi, x); const d = 1 - x / hi; if (d > w) { w = d; k = j; } }); return k; }, back = by(p => p.values[L] / p.values[lowOf(p)]), bk = lowOf(back);
+  const gut = Object.entries(S.votes || {}).filter(([, v]) => v.yes + v.unsure + v.no > 0).map(([id, v]) => { const e = id[0] === "e" ? EVENTS[id.slice(1)] : DYNAMIC[id]; return [e ? e.t : id, v]; });
   const beat = P.filter(p => p.values[L] > end * 1.03).length, tie = P.filter(p => Math.abs(p.values[L] - end) <= end * 0.03).length;
   const actual = p => Math.abs(p.values[L] - end) <= end * 0.03 ? "same" : p.values[L] > end ? "yes" : "no";
   const right = P.filter(p => p.pred && p.pred.beat === actual(p)).length;
@@ -202,12 +219,14 @@ function finalBoard(rows, B, M) {
       <div class="aw"><div class="k">Most money</div><div class="v">${esc(win.name)}</div><div class="s">${esc(win.theory)} · ${money(win.values[L])}</div></div>
       <div class="aw"><div class="k">Smoothest ride</div><div class="v">${esc(safest.name)}</div><div class="s">${esc(safest.theory)} · worst drop only ${worst(safest.values, L).toFixed(0)}%</div></div>
       <div class="aw"><div class="k">Most patient</div><div class="v">${esc(calm.name)}</div><div class="s">${esc(calm.theory)} · ${tradesTo(calm.trades, L)} trades in ${S.years} years</div></div>
+      <div class="aw"><div class="k">Biggest comeback</div><div class="v">${esc(back.name)}</div><div class="s">${esc(back.theory)} · up ${((back.values[L] / back.values[bk] - 1) * 100).toFixed(0)}% from its low in ${esc(mon(M[bk]))}</div></div>
     </div>
+    ${gut.length ? `<div class="card" style="margin-bottom:12px"><div class="lbl">Gut checks: would you really have stuck with your rules?</div><table class="lb"><tr><th>Moment</th><th>Stick</th><th>Not sure</th><th>Break</th></tr>${gut.map(([t, v]) => `<tr><td>${esc(t)}</td><td>${v.yes}</td><td>${v.unsure}</td><td>${v.no}</td></tr>`).join("")}</table></div>` : ""}
     <div class="card"><table class="lb"><tr><th></th><th>Theory</th><th>Ended with</th><th>vs S&amp;P</th><th>Worst drop</th><th>Trades</th><th>Predicted</th></tr>
     ${rows.map((x, k) => { const d = x.v - end, pr = { yes: "Beat", no: "Not beat", same: "Tie" }[x.p.pred && x.p.pred.beat] || "–", okP = x.p.pred && x.p.pred.beat === actual(x.p);
       return `<tr><td class="rk">${k + 1}</td><td><span class="n">${esc(x.p.name)}</span><div class="tn">${esc(x.p.theory || "")}</div></td><td>${money(x.v)}</td><td class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${money(Math.abs(d))}</td><td>${worst(x.p.values, L).toFixed(0)}%</td><td>${tradesTo(x.p.trades, L)}</td><td>${pr} ${okP ? "✓" : ""}</td></tr>`; }).join("")}
     </table></div>
-    <div class="card" style="margin-top:12px;font-size:20px;line-height:1.5"><div class="lbl">Talk about it</div>Did the most money and the smoothest ride come from the same theory? Would you trade some money for a smaller drop? Which theory would you actually be able to stick with?</div>`;
+    <div class="card" style="margin-top:12px;font-size:20px;line-height:1.5"><div class="lbl">Talk about it</div>Did the most money and the smoothest ride come from the same theory? Would you trade some money for a smaller drop? Look at the gut checks: when did the most people want to break their rules, and was that a good time to sell? Every trade has a real cost in fees and taxes. Which theory would you actually be able to stick with for 10 years?</div>`;
 }
 if (sess) start(); else menu();
 </script>
