@@ -62,6 +62,9 @@ textarea.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--l
 .prin{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}.princ{background:var(--redsoft);border-radius:10px;padding:10px 14px}.princ ol{margin:4px 0 0;padding-left:22px;font-size:15.5px;line-height:1.4}.princ li{margin:3px 0}.field>label{display:block;font-weight:700;margin-bottom:4px}
 .nav2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 .stressq{font-weight:700;margin:12px 0 4px}
+.lvpanel{border:2px solid var(--red)}.lvwait{font-size:16px}.lvdate{font-family:var(--display);font-size:34px;font-weight:700;line-height:1.1}
+.lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.lvgrid .k{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.lvgrid .v{font-family:var(--display);font-size:22px;font-weight:700}
+@media(max-width:700px){.lvgrid{grid-template-columns:repeat(3,1fr)}}
 .pq{display:flex;gap:12px;margin:0 0 16px}.pn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;text-align:center;line-height:28px}.pq>div:last-child{flex:1}
 .refbox{background:#f4f4f4;border-radius:10px;padding:10px 14px;margin:0 0 14px}.refbox .k{font-weight:800;font-size:12px;letter-spacing:.08em;color:var(--muted)}
 .reft{width:100%;border-collapse:collapse;font-size:14.5px}.reft th{text-align:left;font-size:12px;color:var(--muted);padding:4px 6px;border-bottom:1px solid #ddd}.reft td{padding:6px;border-bottom:1px solid #e6e6e6;vertical-align:top}
@@ -179,6 +182,7 @@ function render() {
 function stepBody(n) {
   const A = allAssets(), r = st.rules, mx = st.mix;
   if (n === 1) return `${fld("who", "Your name")}
+    <div class="field"><label for="nm">Name your theory <span class="note">(you can change it later)</span></label><div class="row">The <input class="f" id="nm" placeholder="Steady Climber" value="${esc(String(st.name).replace(/^The\s+|\s+Strategy$/gi, ""))}" maxlength="30" style="flex:1;min-width:160px"> Strategy</div></div>
     <div class="field"><label>Circle your family (pick one, or mix two)</label><div class="fam">${FAMS.map(([f, d]) => `<button data-fam="${f}" class="${st.fams.includes(f) ? "on" : ""}"><b>${f}</b><span>${esc(d)}</span></button>`).join("")}</div></div>
     ${fld("belief", "My belief in one sentence: \"I believe the way to make money investing is ...\"", "...buying great companies when everyone is scared of them", true)}
     <div class="field"><label>The legends whose ideas I'm borrowing (pick one, or mix two)</label><div class="fam">${LEGENDS.map(l => `<button data-leg="${esc(l)}" class="${st.legends.includes(l) ? "on" : ""}"><b>${esc(l.split(" ").pop())}</b><span>${esc(LEG_IDEA[l])}</span></button>`).join("")}</div>
@@ -219,8 +223,7 @@ function stepBody(n) {
     <div class="pq"><div class="pn">3</div><div><div class="row">Trades in 10 years: about <input class="f num" id="pt" type="number" min="0" value="${esc(st.pred.trades)}"></div>
       <div class="note"><b>One trade</b> is one buy or one sell of one investment. Your first buys in month 1 don't count. Count it like this: a mix of 3 funds rebalanced once a year can make up to 3 trades a year, so up to 30 in 10 years. Rules you check every month can trade much more often.</div></div></div>
     <div class="refbox" id="refbox">${refHTML()}</div>
-    ${fld("risk", "What's the biggest thing that could go wrong for your theory?", "", true)}
-    <div class="field"><label for="nm">Name your theory</label><div class="row">The <input class="f" id="nm" placeholder="Steady Climber" value="${esc(String(st.name).replace(/^The\s+|\s+Strategy$/gi, ""))}" maxlength="30" style="flex:1;min-width:160px"> Strategy</div></div>`;
+    ${fld("risk", "What's the biggest thing that could go wrong for your theory?", "", true)}`;
 }
 // ---------- consistency check: how the choices fit the legends and families the student picked ----------
 const STOCKF = ["SPY", "QQQ", "IWM", "VXUS", "VNQ"];
@@ -327,7 +330,7 @@ function stepDone(n) {
   if (n === 3) return st.kind;
   if (n === 4) return st.never && st.evenIf;
   if (n === 5) return st.stress.every(Boolean);
-  if (n === 6) return st.name && st.pred.beat;
+  if (n === 6) return st.pred.beat;
 }
 function readForm() {
   const v = id => $("#" + id) ? $("#" + id).value : undefined;
@@ -442,7 +445,9 @@ function renderCard() {
   document.onfullscreenchange = () => { if (!document.fullscreenElement) document.body.classList.remove("present"); };
 }
 function renderTest() {
-  $("#form").innerHTML = `<div class="panel"><div class="lbl">Ready to test</div><div class="tc-name" style="font-family:var(--display);font-size:28px;font-weight:700">${esc(st.name || "My Theory")}</div>
+  stopLive();
+  $("#form").innerHTML = `<div class="panel lvpanel"><div class="lbl">Class run</div><div id="live">${st.live ? `<div class="note">Joining class run ${esc(st.live)}...</div>` : `<div class="note" style="margin:0 0 8px">Is your class running the backtest together? Type the code from the board.</div>${liveForm("")}`}</div></div>
+    <div class="panel"><div class="lbl">Ready to test</div><div class="tc-name" style="font-family:var(--display);font-size:28px;font-weight:700">${esc(st.name || "My Theory")}</div>
     ${ruleLines().map(([k, t]) => `<div class="tc-rule"><b>${k}</b><span>${esc(t)}</span></div>`).join("")}
     <div class="row no-print" style="margin-top:10px"><button class="btn" id="editR">Change a rule</button><button class="btn" id="seeCard">See my Theory Card</button></div></div>
     <div class="panel no-print"><div class="lbl">Test period</div><div class="seg"><button data-yr="10" class="${st.years !== 15 ? "on" : ""}"><b>10 years</b><span>${tenLabel()}. Includes the 2020 COVID crash and the 2022 slide.${st.resBy && st.resBy[10] ? " ✓ Done" : ""}</span></button>
@@ -452,6 +457,7 @@ function renderTest() {
   $("#editR").onclick = () => { st.view = "build"; st.step = 3; save(); render(); };
   $("#seeCard").onclick = () => { st.view = "card"; save(); render(); };
   $("#runBtn").onclick = go;
+  if (st.live) { $("#runBtn").style.display = "none"; $$("[data-yr]").forEach(b => b.disabled = true); liveJoin(st.live); } else wireLiveForm();
 }
 function problems() {
   const A = allAssets(), out = [];
@@ -461,27 +467,83 @@ function problems() {
   if (st.kind === "rules") { const r = st.rules; if (!(r.each > 0)) out.push("Set how much goes in each investment."); if (r.max < r.each) out.push("Your \"no more than\" limit is smaller than the amount you put in each."); if (r.cash >= 100) out.push("You can't keep 100% in the money market account."); if (!isFinite(r.buy.n)) out.push("Your buy rule needs a number."); if (r.stop !== "" && !(+r.stop > 0 && +r.stop < 100)) out.push("Your stop loss needs a number between 1 and 99, or leave it blank."); }
   return out;
 }
+async function compute(years) {
+  const A = allAssets(), need = [...new Set([...A, CASH, BENCH])];
+  const r = await fetch("/api/bt?tickers=" + need.join(",") + "&years=" + years); const j = await r.json();
+  if (!r.ok) throw new Error(j.message || "Couldn't get the data.");
+  lastData = j;
+  const strat = st.kind === "mix" ? { kind: "mix", assets: A, mix: { w: { ...st.mix.w }, reb: st.mix.reb, band: st.mix.band } }
+    : { kind: "rules", assets: A, rules: { ...st.rules, sell: st.rules.sellOn ? st.rules.sell : null, stop: st.rules.stop === "" ? null : +st.rules.stop } };
+  return { res: run(strat, j), j, A };
+}
+function keep(res, j) {
+  st.res = { end: res.end, total: res.total, cagr: res.cagr, dd: res.dd, ddFrom: res.ddFrom, ddTo: res.ddTo, b: { end: res.b.end, total: res.b.total, cagr: res.b.cagr, dd: res.b.dd }, trades: res.trades, invested: res.invested,
+    best: res.best, worst: res.worst, months: res.months, values: res.values.map(Math.round), bench: res.bench.map(Math.round), mock: !!j.mock, at: Date.now(), years: j.years || 10, proxied: j.proxied || {} };
+  st.resBy = { ...(st.resBy || {}), [st.res.years]: st.res };
+  st.submitted = st.submitted ? { ...st.submitted, stale: true } : null; save(); $("#tabs").innerHTML = tabs(); $$("[data-view]").forEach(b => b.onclick = () => { readForm(); stopLive(); st.view = b.dataset.view; save(); $("#out").innerHTML = ""; render(); scrollTo(0, 0); });
+}
 async function go() {
   readForm(); const p = problems();
   if (p.length) { $("#msg").innerHTML = `<div class="err">${p.map(esc).join("<br>")}</div>`; return; }
-  const A = allAssets(), need = [...new Set([...A, CASH, BENCH])];
   $("#runBtn").disabled = true; $("#runBtn").textContent = `Getting ${st.years === 15 ? 15 : 10} years of market data...`;
-  try {
-    const years = st.years === 15 ? 15 : 10; const r = await fetch("/api/bt?tickers=" + need.join(",") + "&years=" + years); const j = await r.json();
-    if (!r.ok) throw new Error(j.message || "Couldn't get the data.");
-    lastData = j;
-    const strat = st.kind === "mix" ? { kind: "mix", assets: A, mix: { w: { ...st.mix.w }, reb: st.mix.reb, band: st.mix.band } }
-      : { kind: "rules", assets: A, rules: { ...st.rules, sell: st.rules.sellOn ? st.rules.sell : null, stop: st.rules.stop === "" ? null : +st.rules.stop } };
-    const res = run(strat, j);
-    $("#msg").innerHTML = ""; renderResults(res, j, A);
-    const r1 = x => Math.round(x * 10) / 10;
-    st.res = { end: res.end, total: res.total, cagr: res.cagr, dd: res.dd, ddFrom: res.ddFrom, ddTo: res.ddTo, b: { end: res.b.end, total: res.b.total, cagr: res.b.cagr, dd: res.b.dd }, trades: res.trades, invested: res.invested,
-      best: res.best, worst: res.worst, months: res.months, values: res.values.map(Math.round), bench: res.bench.map(Math.round), mock: !!j.mock, at: Date.now(), years: j.years || 10, proxied: j.proxied || {} };
-    st.resBy = { ...(st.resBy || {}), [st.res.years]: st.res };
-    st.submitted = st.submitted ? { ...st.submitted, stale: true } : null; save(); $("#tabs").innerHTML = tabs(); $$("[data-view]").forEach(b => b.onclick = () => { readForm(); st.view = b.dataset.view; save(); $("#out").innerHTML = ""; render(); scrollTo(0, 0); });
-  } catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  try { const { res, j, A } = await compute(st.years === 15 ? 15 : 10); $("#msg").innerHTML = ""; renderResults(res, j, A); keep(res, j); }
+  catch (e) { $("#msg").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   $("#runBtn").disabled = false; $("#runBtn").textContent = `▶ Run my backtest on ${st.years === 15 ? 15 : 10} years of real data`;
 }
+
+// ---- Class run: the teacher's board plays the years for everyone; this screen follows along ----
+let LV = null;   // { code, S, skew, res, j, A, years, poll, raf, lastF, done }
+async function lvApi(body) { const r = await fetch("/api/btlive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.message || "Error"); return j; }
+function stopLive() { if (LV) { clearInterval(LV.poll); cancelAnimationFrame(LV.raf); } LV = null; }
+async function liveJoin(code) {
+  readForm(); const p = problems(); const box = $("#live");
+  if (p.length) { box.innerHTML = `<div class="err">${p.map(esc).join("<br>")}</div>`; return; }
+  if (!st.who) { box.innerHTML = `<div class="err">Add your name in step 01 first.</div>`; return; }
+  box.innerHTML = `<div class="note">Running your rules on the real data...</div>`;
+  try {
+    const s0 = await lvApi({ action: "state", code, gid: gwId() });
+    const years = s0.years, { res, j, A } = await compute(years);
+    const tc = res.months.map(() => 0); res.log.forEach(t => { const k = res.months.indexOf(t.m); if (k > 0 || (k === 0 && t.act !== "Buy")) tc[k]++; });
+    const s1 = await lvApi({ action: "join", code, gid: gwId(), name: st.who, theory: st.name || "My Theory", fams: st.fams, years, months: res.months, values: res.values, bench: res.bench, trades: tc, pred: { beat: st.pred.beat, dd: st.pred.dd } });
+    st.live = code; st.years = years; save();
+    stopLive(); LV = { code, S: s1, skew: s1.now - Date.now(), res, j, A, years, tc, lastF: -2, done: false };
+    $("#out").innerHTML = "";
+    LV.poll = setInterval(livePoll, 2000); liveLoop();
+  } catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>${liveForm(code)}`; wireLiveForm(); if (/No class run/.test(e.message)) { st.live = ""; save(); } }
+}
+async function livePoll() {
+  if (!LV) return;
+  try { const s = await lvApi({ action: "state", code: LV.code, gid: gwId() }); LV.skew = s.now - Date.now(); LV.S = s; LV.lastF = -2;
+    if (!s.joined || s.myYears !== s.years) { const c = LV.code; stopLive(); liveJoin(c); } }
+  catch (e) { if (/No class run/.test(e.message)) { stopLive(); st.live = ""; save(); renderTest(); } }
+}
+function livePos() { const S = LV.S; if (S.phase === "lobby") return -1; const L = LV.years * 12; return Math.min(L, S.paused ? S.idx0 : S.idx0 + (Date.now() + LV.skew - S.t0) / S.ms); }
+function liveLoop() {
+  if (!LV) return; LV.raf = requestAnimationFrame(liveLoop);
+  const p = livePos(), f = p < 0 ? -1 : Math.floor(p); if (f === LV.lastF) return; LV.lastF = f;
+  const box = $("#live"); if (!box) return stopLive();
+  const { res } = LV, L = LV.years * 12;
+  if (f < 0) { box.innerHTML = `<div class="lvwait"><b>You're in!</b> Your theory is loaded for ${LV.years} years. Eyes on the board. When your teacher starts, this screen follows along.</div>${leaveBtn()}`; wireLeave(); return; }
+  const v = res.values[f], b = res.bench[f]; let hi = 0; for (let k = 0; k <= f; k++) hi = Math.max(hi, res.values[k]); const dd = (1 - v / hi) * 100;
+  const tr = LV.tc.slice(0, f + 1).reduce((a, c) => a + c, 0), d = v - b;
+  if (f >= L) {
+    if (!LV.done) { LV.done = true; renderResults(res, LV.j, LV.A); keep(res, LV.j); }
+    box.innerHTML = `<div class="lvwait"><b>The class run is over.</b> Your full results are below. ${d >= 0 ? `You beat the S&amp;P 500 by ${money(d)}.` : `The S&amp;P 500 beat you by ${money(-d)}.`}</div>${leaveBtn()}`; wireLeave(); return;
+  }
+  const W = 600, H = 170, X = k => 6 + (W - 12) * k / L; let lo = Infinity, mx = -Infinity;
+  for (let k = 0; k <= f; k++) { lo = Math.min(lo, res.values[k], res.bench[k]); mx = Math.max(mx, res.values[k], res.bench[k]); } lo = Math.min(lo, 10000) * .95; mx = Math.max(mx, 10000) * 1.05;
+  const Y = x => 8 + (H - 16) * (1 - (x - lo) / (mx - lo)), path = a => a.slice(0, f + 1).map((x, k) => (k ? "L" : "M") + X(k).toFixed(1) + " " + Y(x).toFixed(1)).join("");
+  box.innerHTML = `<div class="lvdate">${esc(mon(res.months[f]))}${LV.S.paused ? ` <span class="note">(paused)</span>` : ""}</div>
+    <div class="lvgrid"><div><div class="k">My theory</div><div class="v">${money(v)}</div></div><div><div class="k">S&amp;P 500</div><div class="v">${money(b)}</div></div>
+      <div><div class="k">vs S&amp;P 500</div><div class="v ${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : "−"}${money(Math.abs(d))}</div></div><div><div class="k">Off my high</div><div class="v ${dd >= 15 ? "neg" : ""}">${dd.toFixed(0)}%</div></div><div><div class="k">My trades</div><div class="v">${tr}</div></div></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><line x1="6" x2="${W - 6}" y1="${Y(10000)}" y2="${Y(10000)}" stroke="#bbb" stroke-dasharray="4 4"/><path d="${path(res.bench)}" fill="none" stroke="#111" stroke-width="2.5"/><path d="${path(res.values)}" fill="none" stroke="#C1102F" stroke-width="3"/></svg>
+    <div class="note"><span style="color:#C1102F;font-weight:700">Red</span> is you. <b>Black</b> is the S&amp;P 500.${LV.tc[f] ? ` <b>Your rules traded this month.</b>` : ""}</div>${leaveBtn()}`;
+  wireLeave();
+}
+const leaveBtn = () => `<div style="margin-top:8px"><button class="btn" id="lvLeave" style="font-size:14px;padding:6px 12px">Leave class run</button></div>`;
+function wireLeave() { const b = $("#lvLeave"); if (b) b.onclick = () => { stopLive(); st.live = ""; save(); renderTest(); }; }
+const liveForm = code => `<div class="row"><input class="f num" id="lvCode" inputmode="numeric" maxlength="4" placeholder="1234" value="${esc(code || "")}" style="width:110px"><button class="btn main" id="lvJoin">Join the class run</button></div>`;
+function wireLiveForm() { const b = $("#lvJoin"); if (b) b.onclick = () => { const c = $("#lvCode").value.trim(); if (/^\d{4}$/.test(c)) liveJoin(c); else $("#lvCode").focus(); }; }
 
 const chart = res => chartSVG(res, st.name || "My theory");
 
@@ -519,6 +581,7 @@ function renderResults(res, data, A) {
   $("#toFinal").onclick = () => { st.view = "final"; save(); $("#out").innerHTML = ""; render(); scrollTo(0, 0); };
   $("#out").scrollIntoView({ behavior: "smooth" });
 }
+{ const lq = new URLSearchParams(location.search).get("live"); if (lq && /^\d{4}$/.test(lq)) { st.live = lq; if (st.built) st.view = "test"; save(); } }
 { const q = new URLSearchParams(location.search).get("gw"); if (q && /^\d{4}$/.test(q)) { if (st.gw !== q) { st.gw = q; st.gwJoined = false; } if (st.built) st.view = "card"; save(); } }
 render();
 </script>
