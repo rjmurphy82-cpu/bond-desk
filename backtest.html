@@ -62,6 +62,9 @@ textarea.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--l
 .prin{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}.princ{background:var(--redsoft);border-radius:10px;padding:10px 14px}.princ ol{margin:4px 0 0;padding-left:22px;font-size:15.5px;line-height:1.4}.princ li{margin:3px 0}.field>label{display:block;font-weight:700;margin-bottom:4px}
 .nav2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 .stressq{font-weight:700;margin:12px 0 4px}
+.pq{display:flex;gap:12px;margin:0 0 16px}.pn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;text-align:center;line-height:28px}.pq>div:last-child{flex:1}
+.refbox{background:#f4f4f4;border-radius:10px;padding:10px 14px;margin:0 0 14px}.refbox .k{font-weight:800;font-size:12px;letter-spacing:.08em;color:var(--muted)}
+.reft{width:100%;border-collapse:collapse;font-size:14.5px}.reft th{text-align:left;font-size:12px;color:var(--muted);padding:4px 6px;border-bottom:1px solid #ddd}.reft td{padding:6px;border-bottom:1px solid #e6e6e6;vertical-align:top}
 .howto{background:#fff8e6;border:1px solid #f0d58a;border-radius:10px;padding:10px 14px;margin:0 0 10px;font-size:15px}.howto ol{margin:6px 0 0 20px;padding:0}.howto li{margin:3px 0}
 .myrules{background:var(--soft,#f4f4f4);border-radius:10px;padding:10px 14px;margin:0 0 6px;font-size:14.5px}.myrules .k{font-weight:800;font-size:12px;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}.myrules div{margin:3px 0}
 .sx{margin:0 0 6px;font-size:14.5px}.sx summary{cursor:pointer;color:var(--redtext);font-weight:700}.sx>div{margin:5px 0 0 4px;padding:6px 10px;border-radius:8px}.sx-good{background:#eaf6ec}.sx-bad{background:#fdecec}
@@ -133,7 +136,24 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const customList = () => [...new Set(String(st.custom).toUpperCase().split(/[\s,]+/).filter(Boolean))].slice(0, 4);
 const allAssets = () => [...st.assets, ...customList().filter(t => !st.assets.includes(t))];
 const nameOf = T => (FUNDS.find(f => f[0] === T) || [T, T])[1];
-let lastData = null, cashRate = null;
+let lastData = null, cashRate = null, refEx = null, refLoading = false;
+function refHTML() {
+  if (!refEx) { loadRef(); return `<div class="k">FOR COMPARISON</div><div class="note">Loading how some sample theories did...</div>`; }
+  if (refEx.err) return "";
+  const row = (n, k, r) => `<tr><td><b>${esc(n)}</b><div class="note" style="margin:0">${esc(k)}</div></td><td>${r.dd.toFixed(0)}%</td><td>${r.trades == null ? "0" : r.trades}</td><td>${r.cagr.toFixed(1)}% a year</td></tr>`;
+  return `<div class="k">FOR COMPARISON: SAMPLE THEORIES, SAME 10 YEARS</div><div class="note" style="margin:0 0 6px">Use these to make your guesses realistic. Yours will be different.</div>
+    <table class="reft"><tr><th>Theory</th><th>Worst drop</th><th>Trades</th><th>Grew</th></tr>
+    ${row("S&P 500 only", "Buy once, never touch it", refEx.bench)}${refEx.rows.map(([n, k, r]) => row(n, k, r)).join("")}</table>`;
+}
+function loadRef() {
+  if (refLoading) return; refLoading = true;
+  const T = [...new Set(Object.values(EXAMPLES).flatMap(e => e.assets).concat([CASH, BENCH]))];
+  fetch("/api/bt?tickers=" + T.join(",") + "&years=10").then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+    const kinds = { bogle: "60/20/20 stocks, world, bonds. Rebalance yearly", weather: "Stocks, bonds, gold, commodities. Rebalance yearly", trend: "Buys what's up 10% in 6 months. 15% stop loss", dip: "Buys after 15% drops. Sells at 30% gains" };
+    const rows = Object.entries(EXAMPLES).map(([id, e]) => [e.name, kinds[id] || "", run(e, j)]);
+    refEx = { rows, bench: { ...rows[0][2].b, trades: 0 } };
+  }).catch(() => { refEx = { err: true }; }).finally(() => { if (st.view === "build" && st.step === 6 && $("#refbox")) $("#refbox").innerHTML = refHTML(); });
+}
 const cashNow = () => cashRate != null ? `, about <b>${cashRate.toFixed(1)}% a year right now</b>` : "";
 fetch("/api/bt?tickers=BIL").then(r => r.ok ? r.json() : null).then(j => { const t = j && j.series && j.series.BIL && j.series.BIL.tr; if (!t || t.length < 4) return;
   cashRate = (Math.pow(t.at(-1) / t.at(-4), 4) - 1) * 100; if (st.view === "build" && (st.step === 2 || st.step === 3)) renderBuild(); }).catch(() => {});
@@ -190,8 +210,15 @@ function stepBody(n) {
     <div class="howto"><b>How to answer each one</b><ol><li><b>Find the rule.</b> Look at your rules below and pick the one that applies.</li><li><b>Name the action.</b> Buy, sell, hold, rebalance, or do nothing. Be specific: how much and of what?</li><li><b>No rule fits?</b> Write "My rules don't say." That's a loophole, and go back to step 03 and add a rule that covers it.</li></ol></div>
     <div class="myrules"><div class="k">MY RULES</div>${ruleLines().map(([k, t]) => `<div><b>${k}</b> ${esc(t)}</div>`).join("")}</div>
     ${STRESS.map((q, i) => `<div class="stressq">${i + 1}. ${esc(q)}</div><details class="sx"><summary>See examples</summary>${STRESS_EX[i].map(([c, t]) => `<div class="sx-${c}"><b>${c === "good" ? "✓ Strong" : "✗ Weak"}</b> ${t}</div>`).join("")}</details><textarea class="f" data-s="${i}" aria-label="Stress test ${i + 1}" placeholder="My ___ rule says to ___ , so I would ___ .">${esc(st.stress[i])}</textarea>`).join("")}`;
-  if (n === 6) return `<div class="row" style="margin-bottom:10px">Will it beat just holding the S&amp;P 500 for 10 years? <select class="f" id="pb">${opt("", st.pred.beat, "pick")}${opt("yes", st.pred.beat, "Yes")}${opt("no", st.pred.beat, "No")}${opt("same", st.pred.beat, "About the same")}</select></div>
-    <div class="row" style="margin-bottom:10px">Its worst drop will be about <input class="f num" id="pd" type="number" min="0" max="100" value="${esc(st.pred.dd)}"> %  &nbsp; Trades in 10 years: about <input class="f num" id="pt" type="number" min="0" value="${esc(st.pred.trades)}"></div>
+  if (n === 6) return `<div class="hint">Make three guesses before you see the real results. After the backtest you'll check how close you were.</div>
+    <div class="pq"><div class="pn">1</div><div><div class="row">Will it beat just holding the S&amp;P 500 for 10 years? <select class="f" id="pb">${opt("", st.pred.beat, "pick")}${opt("yes", st.pred.beat, "Yes")}${opt("no", st.pred.beat, "No")}${opt("same", st.pred.beat, "About the same")}</select></div>
+      <div class="note"><b>Beat</b> means you end with more money than someone who put the same $10,000 in an S&amp;P 500 index fund and never touched it.</div>
+      <div class="row" style="margin-top:6px">Because <input class="f" id="pw" style="flex:1;min-width:220px" placeholder="my mix has bonds, so it should fall less but grow slower" value="${esc(st.pred.why || "")}"></div></div></div>
+    <div class="pq"><div class="pn">2</div><div><div class="row">Its worst drop will be about <input class="f num" id="pd" type="number" min="0" max="100" value="${esc(st.pred.dd)}"> %</div>
+      <div class="note"><b>Worst drop</b> is the biggest fall from a high point to the low point after it. If your $10,000 grows to $12,000 and then falls to $9,000, that's a 25% drop ($3,000 out of $12,000). More bonds and money market usually means a smaller drop. All stocks usually means a bigger one.</div></div></div>
+    <div class="pq"><div class="pn">3</div><div><div class="row">Trades in 10 years: about <input class="f num" id="pt" type="number" min="0" value="${esc(st.pred.trades)}"></div>
+      <div class="note"><b>One trade</b> is one buy or one sell of one investment. Your first buys in month 1 don't count. Count it like this: a mix of 3 funds rebalanced once a year can make up to 3 trades a year, so up to 30 in 10 years. Rules you check every month can trade much more often.</div></div></div>
+    <div class="refbox" id="refbox">${refHTML()}</div>
     ${fld("risk", "What's the biggest thing that could go wrong for your theory?", "", true)}
     <div class="field"><label for="nm">Name your theory</label><div class="row">The <input class="f" id="nm" placeholder="Steady Climber" value="${esc(String(st.name).replace(/^The\s+|\s+Strategy$/gi, ""))}" maxlength="30" style="flex:1;min-width:160px"> Strategy</div></div>`;
 }
@@ -312,7 +339,7 @@ function readForm() {
   if (st.kind === "mix" && $("#reb")) { $$("[data-w]").forEach(i => st.mix.w[i.dataset.w] = +i.value || 0); st.mix.cash = +v("w_cash") || 0; st.mix.reb = v("reb"); st.mix.band = +v("band"); }
   if (st.kind === "rules" && $("#bm")) { const r = st.rules; r.buy = { m: v("bm"), dir: v("bd"), n: +v("bn") }; r.sell = { m: v("sm"), dir: v("sd"), n: +v("sn") }; r.sellOn = $("#son").checked;
     r.stop = v("stop"); r.each = +v("each") || 0; r.max = +v("max") || 0; r.cash = +v("cash") || 0; r.idle = v("idle"); r.check = v("chk"); }
-  if ($("#pb")) st.pred = { beat: v("pb"), dd: v("pd"), trades: v("pt") };
+  if ($("#pb")) st.pred = { beat: v("pb"), dd: v("pd"), trades: v("pt"), why: v("pw") };
   save();
 }
 function wire() {

@@ -66,7 +66,7 @@ export function finalHTML(c) {
       <div class="tf-tile"><div class="k">Trades</div><div class="v">${r.trades}</div><div class="s">invested ${r.invested.toFixed(0)}% of the time</div></div></div>
     ${chartSVG(r, c.name || "My theory")}${prox}
     <table class="tf-pred"><tr><th></th><th>Predicted (10 years)</th><th>Actual</th></tr><tr><td>Beat the S&amp;P 500?</td><td>${lab[c.pred.beat] || "–"}</td><td><b>${lab[beat]}</b></td></tr>
-      <tr><td>Worst drop</td><td>${c.pred.dd !== "" && c.pred.dd != null ? esc(c.pred.dd) + "%" : "–"}</td><td><b>${r.dd.toFixed(0)}%</b></td></tr><tr><td>Trades</td><td>${c.pred.trades !== "" && c.pred.trades != null ? esc(c.pred.trades) : "–"}</td><td><b>${r.trades}</b></td></tr>
+      <tr><td>Worst drop</td><td>${c.pred.dd !== "" && c.pred.dd != null ? esc(c.pred.dd) + "%" : "–"}</td><td><b>${r.dd.toFixed(0)}%</b></td></tr><tr><td>Trades</td><td>${c.pred.trades !== "" && c.pred.trades != null ? esc(c.pred.trades) : "–"}</td><td><b>${r.trades}</b></td></tr>${c.pred.why ? `<tr><td>My reason</td><td colspan="2">${esc(c.pred.why)}</td></tr>` : ""}
       ${r.best ? `<tr><td>Best / worst full year</td><td colspan="2">${r.best.y} (${pc(r.best.r)}) / ${r.worst.y} (${pc(r.worst.r)})</td></tr>` : ""}</table></div>`;
   };
   const results = list.map(block).join("");
