@@ -74,7 +74,16 @@ textarea.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--l
 .fam{display:flex;gap:8px;flex-wrap:wrap}.fam button{border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;text-align:left}.fam button b{display:block}.fam button span{font-size:13.5px;color:var(--muted)}.fam button.on{border-color:var(--red);background:var(--redsoft)}
 body.present .side,body.present .mbar,body.present .crumb,body.present h1,body.present .lede,body.present .tabs,body.present .no-present{display:none!important}
 body.present .shell{display:block}body.present .main .inner{padding:12px}body.present .wrap{max-width:none}body.present .tcard{max-width:none;margin:0}
-body.present #tsz{display:none!important}body.present .tc-name{font-size:42px}body.present .tc-quote{font-size:23px}body.present .tc-rule{font-size:19px;padding:6px 0}body.present .tc-pledge{font-size:20px}body.present .tc-stress{font-size:15.5px}body.present .tc-col{padding:14px 22px}body.present .tc-top{padding:14px 22px}
+body.present #tsz{display:none!important}body.present .main{padding:0}body.present .main .inner{padding:0;max-width:none}
+body.present .tcard{min-height:100vh;border-radius:0;margin:0;display:flex;flex-direction:column;box-shadow:none}
+body.present .tc-top{padding:calc(var(--k,1)*1.6vw) calc(var(--k,1)*2.4vw);gap:calc(var(--k,1)*2vw)}body.present .tc-st{width:calc(var(--k,1)*7vw);height:calc(var(--k,1)*7vw)}body.present .tc-st b{font-size:calc(var(--k,1)*3.6vw)}body.present .tc-st small{font-size:calc(var(--k,1)*.8vw)}
+body.present .tc-name{font-size:calc(var(--k,1)*4.2vw)}body.present .tc-by{font-size:calc(var(--k,1)*1.35vw)}body.present .tc-tags span{font-size:calc(var(--k,1)*1vw);padding:calc(var(--k,1)*.2vw) calc(var(--k,1)*.9vw)}
+body.present .tc-body{flex:1;grid-template-columns:1fr 1fr}body.present .tc-col{padding:calc(var(--k,1)*1.8vw) calc(var(--k,1)*2.4vw);display:flex;flex-direction:column}
+body.present .tc-h{font-size:calc(var(--k,1)*.95vw);margin:calc(var(--k,1)*1.6vw) 0 calc(var(--k,1)*.7vw)}body.present .tc-h:first-child{margin-top:0}
+body.present .tc-quote{font-size:calc(var(--k,1)*2vw);line-height:1.3}body.present .tc-col>div[style]{font-size:calc(var(--k,1)*1.25vw)!important}
+body.present .tc-own span{font-size:calc(var(--k,1)*1.15vw);padding:calc(var(--k,1)*.3vw) calc(var(--k,1)*.9vw)}body.present .tc-pledge{font-size:calc(var(--k,1)*1.7vw);padding:calc(var(--k,1)*1.2vw) calc(var(--k,1)*1.6vw);border-left:calc(var(--k,1)*.5vw) solid #C1102F}
+body.present .tc-rule{font-size:calc(var(--k,1)*1.55vw);grid-template-columns:calc(var(--k,1)*9vw) 1fr;padding:calc(var(--k,1)*.8vw) 0}body.present .tc-stress{font-size:calc(var(--k,1)*1.2vw)}body.present .tc-stress div{padding:calc(var(--k,1)*.6vw) 0}
+body.present .tc-foot{padding:calc(var(--k,1)*1.3vw) calc(var(--k,1)*2.4vw);gap:calc(var(--k,1)*1vw) calc(var(--k,1)*3vw)}body.present .tf small{font-size:calc(var(--k,1)*.85vw)}body.present .tf b{font-size:calc(var(--k,1)*2vw)}body.present .tf.wide span{font-size:calc(var(--k,1)*1.25vw)}body.present .tc-rule b{font-size:calc(var(--k,1)*1.3vw)}
 .exitp{position:fixed;right:12px;top:12px;z-index:50;display:none;opacity:.8}body.present .exitp{display:block}
 @media print{.shell .side,.no-print,#form{display:none!important}.panel{break-inside:avoid}}
 </style>
@@ -440,7 +449,9 @@ function renderCard() {
   $("#fixL").onclick = () => { st.view = "build"; st.step = 6; save(); render(); };
   $("#toTest").onclick = () => { st.view = "test"; save(); render(); scrollTo(0, 0); };
   const exit = () => { document.body.classList.remove("present"); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
-  $("#present").onclick = () => { document.body.classList.add("present"); const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); scrollTo(0, 0); };
+  const fit = () => { if (!document.body.classList.contains("present")) return; const r = document.documentElement; let k = 1; r.style.setProperty("--k", k); while (r.scrollHeight > innerHeight + 2 && k > 0.55) { k -= 0.04; r.style.setProperty("--k", k.toFixed(2)); } };
+  $("#present").onclick = () => { document.body.classList.add("present"); const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); scrollTo(0, 0); fit(); setTimeout(fit, 400); };
+  onresize = fit;
   $("#exitp").onclick = exit;
   document.onfullscreenchange = () => { if (!document.fullscreenElement) document.body.classList.remove("present"); };
 }

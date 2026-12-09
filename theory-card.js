@@ -22,7 +22,8 @@ export const CSS = `/* theory card */
 .tc-rule{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-top:1px solid #eee;font-size:17px;line-height:1.35}.tc-rule:first-of-type{border-top:0}.tc-rule b{font-family:var(--display);color:#C1102F;letter-spacing:.05em;font-size:15px;padding-top:2px}
 .tc-pledge{background:#FBE7EA;border-radius:12px;padding:12px 16px;font-size:18px;line-height:1.4}.tc-pledge b{color:#C1102F}
 .tc-stress{font-size:15px;line-height:1.35}.tc-stress div{padding:5px 0;border-top:1px dashed #e3e3e3}.tc-stress i{color:#666;font-style:normal;font-weight:700}
-.tc-foot{background:#F4F3F3;padding:10px 24px;display:flex;gap:4px 24px;flex-wrap:wrap;font-size:16px;align-items:baseline}.tc-foot b{font-family:var(--display);font-size:20px;color:#111}
+.tc-foot{background:#111;color:#fff;padding:12px 24px;display:flex;gap:10px 28px;flex-wrap:wrap;align-items:flex-start}.tf small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ff8a9c}.tf b{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.1}.tf.wide{flex:1;min-width:240px}.tf.wide span{font-size:16px;line-height:1.35}
+.tcard em{color:#999;font-style:italic;font-weight:400}
 @media(max-width:820px){.tc-body{grid-template-columns:1fr}.tc-col+.tc-col{border-left:0;border-top:1px solid #eee}}
 
 .tf-res{padding:16px 24px;border-bottom:1px solid #eee}
@@ -44,10 +45,10 @@ export function cardHTML(c) {
       <div class="tc-h">I believe</div><div class="tc-quote">"${esc(c.belief)}"</div>
       ${c.leftOut ? `<div class="tc-h">What I'm leaving out from ${esc((c.legends && c.legends.length ? c.legends : [c.legend || "the legend"]).map(l => l.split(" ").pop()).join(" and "))}</div><div style="font-size:16px">${esc(c.leftOut)}</div>` : ""}
       <div class="tc-h">What I can own</div><div class="tc-own">${c.own.map(([T, n]) => `<span><b>${esc(T)}</b>${esc(n === T ? "" : n)}</span>`).join("")}<span><b>$</b>Money market</span></div>
-      <div class="tc-h">My pledge</div><div class="tc-pledge"><b>I will never</b> ${esc(c.never)}<br><b>even if</b> ${esc(c.evenIf)}</div></div>
+      <div class="tc-h">My pledge</div><div class="tc-pledge"><b>I will never</b> ${c.never ? esc(c.never) : `<em>(not written yet)</em>`}<br><b>even if</b> ${c.evenIf ? esc(c.evenIf) : `<em>(not written yet)</em>`}</div></div>
     <div class="tc-col"><div class="tc-h">My rules</div>${c.rules.map(([k, t]) => `<div class="tc-rule"><b>${esc(k)}</b><span>${esc(t)}</span></div>`).join("")}
-      <div class="tc-h">Stress test: what my rules say</div><div class="tc-stress">${STRESS_SHORT.map((q, i) => `<div><i>${q}</i> ${esc(c.stress[i] || "(not answered)")}</div>`).join("")}</div></div></div>
-    <div class="tc-foot"><span>Prediction: it will <b>${esc(pb || "?")}</b> the S&amp;P 500</span><span>Worst drop: <b>${c.pred.dd !== "" && c.pred.dd != null ? esc(c.pred.dd) + "%" : "?"}</b></span><span>Trades: <b>${c.pred.trades !== "" && c.pred.trades != null ? esc(c.pred.trades) : "?"}</b></span>${c.risk ? `<span style="flex-basis:100%">Biggest risk: ${esc(c.risk)}</span>` : ""}</div></div>`;
+      <div class="tc-h">Stress test: what my rules say</div><div class="tc-stress">${STRESS_SHORT.map((q, i) => `<div><i>${q}</i> ${c.stress[i] ? esc(c.stress[i]) : `<em>(not answered yet)</em>`}</div>`).join("")}</div></div></div>
+    <div class="tc-foot"><div class="tf"><small>I predict it will</small><b>${esc(pb ? pb[0].toUpperCase() + pb.slice(1) : "?")} the S&amp;P 500</b></div><div class="tf"><small>Worst drop</small><b>${c.pred.dd !== "" && c.pred.dd != null ? esc(c.pred.dd) + "%" : "?"}</b></div><div class="tf"><small>Trades in 10 years</small><b>${c.pred.trades !== "" && c.pred.trades != null ? esc(c.pred.trades) : "?"}</b></div>${c.risk ? `<div class="tf wide"><small>Biggest risk</small><span>${esc(c.risk)}</span></div>` : ""}</div></div>`;
 }
 export function finalHTML(c) {
   const list = (c.results && c.results.length ? c.results : c.res ? [c.res] : []);
