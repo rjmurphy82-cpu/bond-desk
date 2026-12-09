@@ -49,6 +49,33 @@ input.num{width:84px;text-align:right}
 details summary{cursor:pointer;font-weight:700}
 .note{font-size:13.5px;color:var(--muted);margin-top:6px}
 .legend{display:flex;gap:16px;font-size:14px;margin:4px 0 0 6px;color:#333}.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}.tabs button{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:700}.tabs button.on{background:var(--red);border-color:var(--red);color:#fff}.tabs button:disabled{opacity:.45;cursor:not-allowed}
+.prog{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.prog button{border:0;background:var(--gray);border-radius:8px;padding:6px 10px;font-weight:700;font-size:14px}.prog button.on{background:var(--red);color:#fff}.prog button.done{background:var(--goodsoft);color:var(--good)}
+textarea.f{font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;min-height:64px;resize:vertical}
+.field{margin:10px 0}.field>label{display:block;font-weight:700;margin-bottom:4px}
+.nav2{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+.stressq{font-weight:700;margin:12px 0 4px}
+.fam{display:flex;gap:8px;flex-wrap:wrap}.fam button{border:2px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 12px;text-align:left}.fam button b{display:block}.fam button span{font-size:13.5px;color:var(--muted)}.fam button.on{border-color:var(--red);background:var(--redsoft)}
+/* theory card */
+.tcard{background:#fff;color:#111;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.12);max-width:1100px;margin:0 auto 14px}
+.tc-top{background:#111;color:#fff;display:flex;gap:18px;align-items:center;padding:18px 24px}
+.tc-st{flex:none;width:86px;height:86px;border-radius:50%;background:#C1102F;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);line-height:1}.tc-st small{font-size:12px;letter-spacing:.12em}.tc-st b{font-size:40px}
+.tc-name{font-family:var(--display);font-weight:700;font-size:36px;line-height:1.05}.tc-by{font-size:16px;color:#D6D3D1;margin-top:4px}.tc-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.tc-tags span{background:#C1102F;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tc-body{display:grid;grid-template-columns:1fr 1.25fr;gap:0}
+.tc-col{padding:18px 24px}.tc-col+.tc-col{border-left:1px solid #eee}
+.tc-h{font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#C1102F;margin:14px 0 6px}.tc-h:first-child{margin-top:0}
+.tc-quote{font-size:21px;line-height:1.35;font-weight:600}
+.tc-own{display:flex;gap:6px;flex-wrap:wrap}.tc-own span{border:1.5px solid #ddd;border-radius:8px;padding:3px 10px;font-size:15px}.tc-own span b{color:#C1102F;font-family:var(--display);margin-right:5px}
+.tc-rule{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-top:1px solid #eee;font-size:17px;line-height:1.35}.tc-rule:first-of-type{border-top:0}.tc-rule b{font-family:var(--display);color:#C1102F;letter-spacing:.05em;font-size:15px;padding-top:2px}
+.tc-pledge{background:#FBE7EA;border-radius:12px;padding:12px 16px;font-size:18px;line-height:1.4}.tc-pledge b{color:#C1102F}
+.tc-stress{font-size:15px;line-height:1.35}.tc-stress div{padding:5px 0;border-top:1px dashed #e3e3e3}.tc-stress i{color:#666;font-style:normal;font-weight:700}
+.tc-foot{background:#F4F3F3;padding:10px 24px;display:flex;gap:4px 24px;flex-wrap:wrap;font-size:16px;align-items:baseline}.tc-foot b{font-family:var(--display);font-size:20px;color:#111}
+@media(max-width:820px){.tc-body{grid-template-columns:1fr}.tc-col+.tc-col{border-left:0;border-top:1px solid #eee}}
+body.present .side,body.present .mbar,body.present .crumb,body.present h1,body.present .lede,body.present .tabs,body.present .no-present{display:none!important}
+body.present .shell{display:block}body.present .main .inner{padding:12px}body.present .wrap{max-width:none}body.present .tcard{max-width:none;margin:0}
+body.present #tsz{display:none!important}body.present .tc-name{font-size:42px}body.present .tc-quote{font-size:23px}body.present .tc-rule{font-size:19px;padding:6px 0}body.present .tc-pledge{font-size:20px}body.present .tc-stress{font-size:15.5px}body.present .tc-col{padding:14px 22px}body.present .tc-top{padding:14px 22px}
+.exitp{position:fixed;right:12px;top:12px;z-index:50;display:none;opacity:.8}body.present .exitp{display:block}
 @media print{.shell .side,.no-print,#form{display:none!important}.panel{break-inside:avoid}}
 </style>
 </head>
@@ -57,7 +84,8 @@ details summary{cursor:pointer;font-weight:700}
   <main class="main"><div class="inner"><div class="wrap">
     <div class="crumb"><a href="/#unit7">Unit 7: Investment Theory</a> / Build Your Own Theory</div>
     <h1>The Backtest Lab</h1>
-    <p class="lede">Type in the rules from your Build Your Own Theory sheet. The lab runs them month by month on the last 10 years of real market data and compares them with simply holding the S&amp;P 500.</p>
+    <p class="lede">Walk through your Build Your Own Theory sheet, turn it into a Theory Card for the gallery walk, then run your rules on the last 10 years of real market data and compare them with simply holding the S&amp;P 500.</p>
+    <div id="tabs"></div>
     <div id="form"></div>
     <div id="out"></div>
   </div></div></main>
@@ -70,15 +98,19 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const money = v => "$" + Math.round(v).toLocaleString("en-US");
 const pc = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d) + "%";
 const cls = v => v >= 0 ? "pos" : "neg";
-const FAMS = ["Value", "Growth", "Momentum", "Contrarian", "Index", "Balanced", "A mix of two"];
+const FAMS = [["Value", "Buy it for less than it's worth"], ["Growth", "Buy what's growing fastest"], ["Momentum", "Ride what's rising"], ["Contrarian", "Buy what everyone fears"], ["Index", "Own the whole market"], ["Balanced", "A mix for every season"]];
+const LEGENDS = ["Benjamin Graham", "Warren Buffett", "Peter Lynch", "Philip Fisher", "John Templeton", "John Bogle", "Ray Dalio", "Jesse Livermore"];
+const STRESS = ["The market crashes 35% in six months, like 2020 or 2008. Everyone is selling.", "A stock you don't own doubles in a year. Your friends all own it.", "The market goes nowhere for 3 years.", "One investment grows to half of your portfolio."];
+const STEPS = ["What do you believe?", "What can you own?", "Your rules", "Your pledge", "Stress test", "Loophole swap", "Before the backtest"];
 const MOS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const mon = m => MOS[+m.slice(5) - 1] + " " + m.slice(0, 4);
 const KEY = "d214-backtest-v1";
-const blank = () => ({ name: "", fam: "", assets: ["SPY"], custom: "", kind: "", mix: { w: { SPY: 100 }, cash: 0, reb: "year", band: 0 },
+const blank = () => ({ view: "build", step: 1, built: false, who: "", station: "", fams: [], belief: "", legend: "", leftOut: "", never: "", evenIf: "", stress: ["", "", "", ""], loophole: "", fix: "", risk: "",
+  name: "", assets: ["SPY"], custom: "", kind: "", mix: { w: { SPY: 100 }, cash: 0, reb: "year", band: 0 },
   rules: { buy: { m: "t6", dir: "above", n: 10 }, sell: { m: "gain", dir: "above", n: 50 }, sellOn: false, stop: "", each: 25, max: 25, cash: 0, idle: "cash", check: "month" }, pred: { beat: "", dd: "", trades: "" } });
-let st = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mix && s.rules) return s; } catch (e) {} return blank(); })();
+let st = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.mix && s.rules) return { ...blank(), ...s }; } catch (e) {} return blank(); })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-const customList = () => [...new Set(st.custom.toUpperCase().split(/[\s,]+/).filter(Boolean))].slice(0, 4);
+const customList = () => [...new Set(String(st.custom).toUpperCase().split(/[\s,]+/).filter(Boolean))].slice(0, 4);
 const allAssets = () => [...st.assets, ...customList().filter(t => !st.assets.includes(t))];
 const nameOf = T => (FUNDS.find(f => f[0] === T) || [T, T])[1];
 let lastData = null;
@@ -86,61 +118,157 @@ let lastData = null;
 function mSel(id, v, sell) { return `<select class="f" id="${id}">${Object.entries(MEASURES).filter(([k]) => sell || k !== "gain").map(([k, [l]]) => `<option value="${k}" ${v === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`; }
 const dSel = (id, v) => `<select class="f" id="${id}"><option value="above" ${v === "above" ? "selected" : ""}>above</option><option value="below" ${v === "below" ? "selected" : ""}>below</option></select>`;
 const opt = (v, cur, l) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${l}</option>`;
+const fld = (key, label, ph = "", area = false) => `<div class="field"><label for="f_${key}">${label}</label>${area ? `<textarea class="f" id="f_${key}" data-f="${key}" placeholder="${esc(ph)}">${esc(st[key])}</textarea>` : `<input class="f" id="f_${key}" data-f="${key}" placeholder="${esc(ph)}" value="${esc(st[key])}" style="width:100%">`}</div>`;
 
-function renderForm() {
+function tabs() {
+  const t = [["build", "① Build my theory"], ["card", "② Theory Card"], ["test", "③ Run the backtest"]];
+  return `<div class="tabs no-print">${t.map(([k, l]) => `<button data-view="${k}" class="${st.view === k ? "on" : ""}" ${k !== "build" && !st.built ? "disabled title='Finish building your theory first'" : ""}>${l}</button>`).join("")}</div>`;
+}
+function render() {
+  $("#tabs").innerHTML = tabs();
+  $$("[data-view]").forEach(b => b.onclick = () => { readForm(); st.view = b.dataset.view; save(); $("#out").innerHTML = ""; render(); scrollTo(0, 0); });
+  if (st.view === "card") return renderCard();
+  if (st.view === "test") return renderTest();
+  renderBuild();
+}
+
+function stepBody(n) {
   const A = allAssets(), r = st.rules, mx = st.mix;
-  const wsum = A.reduce((s, T) => s + (+mx.w[T] || 0), 0) + (+mx.cash || 0);
-  $("#form").innerHTML = `
-  <div class="panel no-print"><div class="lbl">Want to see how it works first?</div><div class="ex">${Object.entries(EXAMPLES).map(([k, e]) => `<button data-ex="${k}">${esc(e.name)}</button>`).join("")}<button data-ex="clear">Start blank</button></div>
-    <div class="note">Examples fill in the form. Change anything you like, then run it.</div></div>
-  <div class="panel"><div class="step"><b>1</b>Name your theory</div>
-    <div class="row"><input class="f" id="nm" placeholder="The ________ Strategy" value="${esc(st.name)}" maxlength="40" style="flex:1;min-width:220px">
-    <select class="f" id="fam"><option value="">Family...</option>${FAMS.map(f => opt(f, st.fam, f)).join("")}</select></div></div>
-  <div class="panel"><div class="step"><b>2</b>What can you own?</div><div class="hint">Tap to choose. Fewer is easier to test.</div>
-    <div class="chips">${FUNDS.map(([T, n, d]) => `<button class="chipb ${st.assets.includes(T) ? "on" : ""}" data-a="${T}"><span class="tk">${T}</span><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join("")}</div>
+  if (n === 1) return `${fld("who", "Your name")}
+    <div class="field"><label>Circle your family (pick one, or mix two)</label><div class="fam">${FAMS.map(([f, d]) => `<button data-fam="${f}" class="${st.fams.includes(f) ? "on" : ""}"><b>${f}</b><span>${esc(d)}</span></button>`).join("")}</div></div>
+    ${fld("belief", "My belief in one sentence: \"I believe the way to make money investing is ...\"", "...buying great companies when everyone is scared of them", true)}
+    <div class="field"><label for="f_legend">The legend whose ideas I'm borrowing most</label><select class="f" id="f_legend" data-f="legend"><option value="">Pick a legend...</option>${LEGENDS.map(l => opt(l, st.legend, l)).join("")}</select></div>
+    ${fld("leftOut", "The one idea of his I'm leaving out", "...he bet big on single stocks; I spread my money out")}`;
+  if (n === 2) return `<div class="hint">Check everything your theory is allowed to buy. Fewer is easier to test.</div>
+    <div class="chips">${FUNDS.map(([T, nm, d]) => `<button class="chipb ${st.assets.includes(T) ? "on" : ""}" data-a="${T}"><span class="tk">${T}</span><b>${esc(nm)}</b><span>${esc(d)}</span></button>`).join("")}</div>
     <div class="row" style="margin-top:10px"><label for="cu" style="font-weight:600">Specific companies (up to 4 ticker symbols):</label><input class="f" id="cu" placeholder="AAPL, KO, NVDA" value="${esc(st.custom)}" style="flex:1;min-width:180px"></div>
-    <div class="note">Uninvested cash always earns the Treasury bill rate.</div></div>
-  <div class="panel"><div class="step"><b>3</b>What kind of theory is it?</div>
+    <div class="note">Cash is always allowed. Uninvested cash earns the Treasury bill rate.</div>`;
+  if (n === 3) { const wsum = A.reduce((s, T) => s + (+mx.w[T] || 0), 0) + (+mx.cash || 0);
+    return `<div class="hint">Copy your rules from section 04 of your sheet. Every blank needs a number or a clear choice.</div>
     <div class="seg"><button data-k="mix" class="${st.kind === "mix" ? "on" : ""}"><b>A mix I hold</b><span>Set target percentages and rebalance on a schedule. Index and balanced theories.</span></button>
-    <button data-k="rules" class="${st.kind === "rules" ? "on" : ""}"><b>Buy and sell rules</b><span>Buy and sell when a measure crosses a number. Momentum, contrarian, value-style theories.</span></button></div>
-  ${st.kind === "mix" ? `<div style="margin-top:14px"><div class="lbl">Target mix</div><div class="wt">${A.map(T => `<label for="w_${T}">${esc(nameOf(T))} <span class="note">(${T})</span></label><span><input class="f num" id="w_${T}" data-w="${T}" type="number" min="0" max="100" value="${mx.w[T] ?? 0}"> %</span>`).join("")}
+    <button data-k="rules" class="${st.kind === "rules" ? "on" : ""}"><b>Buy and sell rules</b><span>Buy and sell when a measure crosses a number. Momentum, contrarian, value and growth theories.</span></button></div>
+    ${st.kind === "mix" ? `<div style="margin-top:14px"><div class="lbl">Target mix</div><div class="wt">${A.map(T => `<label for="w_${T}">${esc(nameOf(T))} <span class="note">(${T})</span></label><span><input class="f num" id="w_${T}" data-w="${T}" type="number" min="0" max="100" value="${mx.w[T] ?? 0}"> %</span>`).join("")}
       <label for="w_cash">Cash</label><span><input class="f num" id="w_cash" type="number" min="0" max="100" value="${mx.cash || 0}"> %</span></div>
       <div class="sum ${wsum === 100 ? "good" : "bad"}" style="margin:8px 0 12px">Total: ${wsum}% ${wsum === 100 ? "✓" : "(must equal 100%)"}</div>
       <div class="rule"><div class="k">REBALANCE</div><div class="sent">Bring it back to my targets <select class="f" id="reb">${opt("never", mx.reb, "never")}${opt("year", mx.reb, "once a year")}${opt("quarter", mx.reb, "every quarter")}${opt("month", mx.reb, "every month")}</select></div></div>
       <div class="rule"><div class="k">DRIFT BAND</div><div class="sent">Also rebalance whenever an investment drifts more than <select class="f" id="band">${opt(0, mx.band, "never mind")}${opt(5, mx.band, "5 points")}${opt(10, mx.band, "10 points")}</select> from its target</div></div></div>` : ""}
-  ${st.kind === "rules" ? `<div style="margin-top:14px">
+    ${st.kind === "rules" ? `<div style="margin-top:14px">
       <div class="rule"><div class="k">BUY</div><div class="sent">I buy anything on my list when its ${mSel("bm", r.buy.m)} is ${dSel("bd", r.buy.dir)} <input class="f num" id="bn" type="number" value="${r.buy.n}"> %</div></div>
       <div class="rule"><div class="k">SELL</div><div class="sent"><label><input type="checkbox" id="son" ${r.sellOn ? "checked" : ""}> I sell when its</label> ${mSel("sm", r.sell.m, true)} is ${dSel("sd", r.sell.dir)} <input class="f num" id="sn" type="number" value="${r.sell.n}"> %</div></div>
       <div class="rule"><div class="k">STOP LOSS</div><div class="sent">I sell if it falls <input class="f num" id="stop" type="number" min="0" max="90" placeholder="none" value="${r.stop}"> % below its high since I bought it <span class="note">(leave blank for no stop)</span></div></div>
       <div class="rule"><div class="k">HOW MUCH</div><div class="sent">I put <input class="f num" id="each" type="number" min="1" max="100" value="${r.each}"> % in each. No more than <input class="f num" id="max" type="number" min="1" max="100" value="${r.max}"> % in one. I keep <input class="f num" id="cash" type="number" min="0" max="100" value="${r.cash}"> % in cash.</div></div>
       <div class="rule"><div class="k">IDLE MONEY</div><div class="sent">Money my rules don't use goes to <select class="f" id="idle">${opt("cash", r.idle, "cash (T-bill rate)")}${opt("SPY", r.idle, "the S&P 500 fund")}</select></div></div>
-      <div class="rule"><div class="k">HOW OFTEN</div><div class="sent">I check my rules every <select class="f" id="chk">${opt("month", r.check, "month")}${opt("quarter", r.check, "quarter")}${opt("year", r.check, "year")}</select> and only trade then <span class="note">(stop losses are checked every month)</span></div></div></div>` : ""}
-  </div>
-  <div class="panel"><div class="step"><b>4</b>Your predictions (from your sheet)</div>
-    <div class="row">Beat the S&amp;P 500? <select class="f" id="pb">${opt("", st.pred.beat, "pick")}${opt("yes", st.pred.beat, "Yes")}${opt("no", st.pred.beat, "No")}${opt("same", st.pred.beat, "About the same")}</select>
-    Worst drop <input class="f num" id="pd" type="number" min="0" max="100" value="${esc(st.pred.dd)}"> %  &nbsp; Trades <input class="f num" id="pt" type="number" min="0" value="${esc(st.pred.trades)}"></div></div>
-  <button class="btn go" id="runBtn">▶ Run my backtest on 10 years of real data</button><div id="msg"></div>`;
+      <div class="rule"><div class="k">HOW OFTEN</div><div class="sent">I check my rules every <select class="f" id="chk">${opt("month", r.check, "month")}${opt("quarter", r.check, "quarter")}${opt("year", r.check, "year")}</select> and only trade then <span class="note">(stop losses are checked every month)</span></div></div>
+      <div class="note">P/E, dividend yield and profit growth can't be tested on funds. If your sheet uses one, pick the closest price measure: a value or contrarian theory can use "drop from its 12-month high."</div></div>` : ""}`; }
+  if (n === 4) return `${fld("never", "I will never ...", "...sell in a panic during a crash")}${fld("evenIf", "even if ...", "...everyone around me is selling and I'm down 30%")}`;
+  if (n === 5) return `<div class="hint">Use only your rules, not what you'd feel like doing. Say which rule tells you.</div>${STRESS.map((q, i) => `<div class="stressq">${i + 1}. ${esc(q)}</div><textarea class="f" data-s="${i}" aria-label="Stress test ${i + 1}" placeholder="My rules say to... (which rule?)">${esc(st.stress[i])}</textarea>`).join("")}`;
+  if (n === 6) return `<div class="hint">Trade sheets with a partner. They find one situation your rules don't answer. Then you fix it. You can come back and add this after the gallery walk.</div>${fld("loophole", "Partner's loophole", "", true)}${fld("fix", "My fix (a new rule or a changed number)", "", true)}`;
+  if (n === 7) return `<div class="row" style="margin-bottom:10px">Will it beat just holding the S&amp;P 500 for 10 years? <select class="f" id="pb">${opt("", st.pred.beat, "pick")}${opt("yes", st.pred.beat, "Yes")}${opt("no", st.pred.beat, "No")}${opt("same", st.pred.beat, "About the same")}</select></div>
+    <div class="row" style="margin-bottom:10px">Its worst drop will be about <input class="f num" id="pd" type="number" min="0" max="100" value="${esc(st.pred.dd)}"> %  &nbsp; Trades in 10 years: about <input class="f num" id="pt" type="number" min="0" value="${esc(st.pred.trades)}"></div>
+    ${fld("risk", "What's the biggest thing that could go wrong for your theory?", "", true)}
+    <div class="field"><label for="nm">Name your theory</label><div class="row">The <input class="f" id="nm" placeholder="Steady Climber" value="${esc(String(st.name).replace(/^The\s+|\s+Strategy$/gi, ""))}" maxlength="30" style="flex:1;min-width:160px"> Strategy</div></div>`;
+}
+function renderBuild() {
+  const n = st.step;
+  $("#form").innerHTML = `
+  ${n === 1 ? `<div class="panel no-print"><div class="lbl">Teacher demo: load an example</div><div class="ex">${Object.entries(EXAMPLES).map(([k, e]) => `<button data-ex="${k}">${esc(e.name)}</button>`).join("")}<button data-ex="clear">Start blank</button></div></div>` : ""}
+  <div class="prog">${STEPS.map((t, i) => `<button data-step="${i + 1}" class="${i + 1 === n ? "on" : stepDone(i + 1) ? "done" : ""}">0${i + 1}</button>`).join("")}</div>
+  <div class="panel"><div class="step"><b>0${n}</b>${esc(STEPS[n - 1])}</div>${stepBody(n)}</div>
+  <div class="nav2"><button class="btn" id="back" ${n === 1 ? "disabled" : ""}>← Back</button>${n < 7 ? `<button class="btn main" id="next">Next: ${esc(STEPS[n])} →</button>` : `<button class="btn main" id="make">Make my Theory Card →</button>`}</div><div id="msg"></div>`;
   wire();
+}
+function stepDone(n) {
+  if (n === 1) return st.who && st.fams.length && st.belief;
+  if (n === 2) return allAssets().length;
+  if (n === 3) return st.kind;
+  if (n === 4) return st.never && st.evenIf;
+  if (n === 5) return st.stress.every(Boolean);
+  if (n === 6) return st.loophole && st.fix;
+  if (n === 7) return st.name && st.pred.beat;
 }
 function readForm() {
   const v = id => $("#" + id) ? $("#" + id).value : undefined;
-  st.name = v("nm") ?? st.name; st.fam = v("fam") ?? st.fam; st.custom = v("cu") ?? st.custom;
-  if (st.kind === "mix") { $$("[data-w]").forEach(i => st.mix.w[i.dataset.w] = +i.value || 0); st.mix.cash = +v("w_cash") || 0; st.mix.reb = v("reb"); st.mix.band = +v("band"); }
-  if (st.kind === "rules") { const r = st.rules; r.buy = { m: v("bm"), dir: v("bd"), n: +v("bn") }; r.sell = { m: v("sm"), dir: v("sd"), n: +v("sn") }; r.sellOn = $("#son").checked;
+  $$("[data-f]").forEach(el => st[el.dataset.f] = el.value);
+  $$("[data-s]").forEach(el => st.stress[+el.dataset.s] = el.value);
+  if ($("#cu")) st.custom = v("cu");
+  if ($("#nm")) { const t = v("nm").trim().replace(/^The\s+|\s+Strategy$/gi, ""); st.name = t ? `The ${t} Strategy` : ""; }
+  if (st.kind === "mix" && $("#reb")) { $$("[data-w]").forEach(i => st.mix.w[i.dataset.w] = +i.value || 0); st.mix.cash = +v("w_cash") || 0; st.mix.reb = v("reb"); st.mix.band = +v("band"); }
+  if (st.kind === "rules" && $("#bm")) { const r = st.rules; r.buy = { m: v("bm"), dir: v("bd"), n: +v("bn") }; r.sell = { m: v("sm"), dir: v("sd"), n: +v("sn") }; r.sellOn = $("#son").checked;
     r.stop = v("stop"); r.each = +v("each") || 0; r.max = +v("max") || 0; r.cash = +v("cash") || 0; r.idle = v("idle"); r.check = v("chk"); }
-  st.pred = { beat: v("pb"), dd: v("pd"), trades: v("pt") }; save();
+  if ($("#pb")) st.pred = { beat: v("pb"), dd: v("pd"), trades: v("pt") };
+  save();
 }
 function wire() {
-  $$("#form input, #form select").forEach(el => el.onchange = () => { readForm(); if (el.dataset.w != null || el.id === "w_cash" || el.id === "cu") renderForm(); });
-  $$("[data-a]").forEach(b => b.onclick = () => { readForm(); const T = b.dataset.a; st.assets = st.assets.includes(T) ? st.assets.filter(x => x !== T) : [...st.assets, T]; save(); renderForm(); });
-  $$("[data-k]").forEach(b => b.onclick = () => { readForm(); st.kind = b.dataset.k; save(); renderForm(); });
+  $$("#form input, #form select, #form textarea").forEach(el => el.onchange = () => { readForm(); if (el.dataset.w != null || el.id === "w_cash" || el.id === "cu") renderBuild(); });
+  $$("[data-a]").forEach(b => b.onclick = () => { readForm(); const T = b.dataset.a; st.assets = st.assets.includes(T) ? st.assets.filter(x => x !== T) : [...st.assets, T]; save(); renderBuild(); });
+  $$("[data-fam]").forEach(b => b.onclick = () => { readForm(); const f = b.dataset.fam; st.fams = st.fams.includes(f) ? st.fams.filter(x => x !== f) : [...st.fams, f].slice(-2); save(); renderBuild(); });
+  $$("[data-k]").forEach(b => b.onclick = () => { readForm(); st.kind = b.dataset.k; save(); renderBuild(); });
+  $$("[data-step]").forEach(b => b.onclick = () => { readForm(); st.step = +b.dataset.step; save(); renderBuild(); });
   $$("[data-ex]").forEach(b => b.onclick = () => {
-    const k = b.dataset.ex; if (k === "clear") { st = blank(); save(); $("#out").innerHTML = ""; return renderForm(); }
-    const e = EXAMPLES[k], keep = st.pred; st = blank(); st.pred = keep; st.name = e.name; st.kind = e.kind; st.assets = [...e.assets]; st.fam = { bogle: "Index", weather: "Balanced", trend: "Momentum", dip: "Contrarian" }[k];
+    const k = b.dataset.ex; if (k === "clear") { if (!confirmClear()) return; st = blank(); save(); $("#out").innerHTML = ""; return render(); }
+    readForm(); const e = EXAMPLES[k]; st.name = e.name; st.kind = e.kind; st.assets = [...e.assets]; st.custom = ""; st.fams = [{ bogle: "Index", weather: "Balanced", trend: "Momentum", dip: "Contrarian" }[k]];
     if (e.kind === "mix") st.mix = { w: { ...e.mix.w }, cash: 0, reb: e.mix.reb, band: e.mix.band };
     else st.rules = { ...e.rules, sell: e.rules.sell || { m: "gain", dir: "above", n: 50 }, sellOn: !!e.rules.sell, stop: e.rules.stop ?? "" };
-    save(); renderForm(); scrollTo({ top: $("#form").offsetTop, behavior: "smooth" });
+    save(); renderBuild();
   });
+  if ($("#back")) $("#back").onclick = () => { readForm(); st.step--; save(); renderBuild(); scrollTo(0, 0); };
+  if ($("#next")) $("#next").onclick = () => { readForm(); st.step++; save(); renderBuild(); scrollTo(0, 0); };
+  if ($("#make")) $("#make").onclick = () => {
+    readForm(); const p = problems(); if (!st.who.trim()) p.unshift("Add your name in step 01.");
+    if (p.length) { $("#msg").innerHTML = `<div class="err">${p.map(esc).join("<br>")}</div>`; return; }
+    st.built = true; st.view = "card"; save(); render(); scrollTo(0, 0);
+  };
+}
+const confirmClear = () => !st.who && !st.belief ? true : window.confirm("Clear everything on this device and start over?");
+
+// plain-language rules for the card
+const mName = m => MEASURES[m][0];
+function ruleLines() {
+  const A = allAssets();
+  if (st.kind === "mix") { const w = st.mix.w, parts = A.filter(T => +w[T]).map(T => `${w[T]}% ${nameOf(T)}`); if (+st.mix.cash) parts.push(`${st.mix.cash}% cash`);
+    return [["HOLD", `I keep ${parts.join(", ")}.`], ["REBALANCE", st.mix.reb === "never" ? "I never rebalance. I let it ride." : `I bring it back to my targets ${{ year: "once a year", quarter: "every quarter", month: "every month" }[st.mix.reb]}${st.mix.band ? `, and whenever one drifts more than ${st.mix.band} points` : ""}.`]]; }
+  const r = st.rules, out = [["BUY", `I buy anything on my list when its ${mName(r.buy.m)} is ${r.buy.dir} ${r.buy.n}%.`]];
+  out.push(["SELL", r.sellOn ? `I sell when its ${mName(r.sell.m)} is ${r.sell.dir} ${r.sell.n}%.` : "No sell rule: I only sell on my stop loss or to stay under my limit."]);
+  if (r.stop !== "" && r.stop != null) out.push(["STOP LOSS", `I sell if it falls ${r.stop}% below its high since I bought it.`]);
+  out.push(["HOW MUCH", `${r.each}% in each, no more than ${r.max}% in one, and I always keep ${r.cash}% in cash. Money my rules don't use goes to ${r.idle === "SPY" ? "the S&P 500 fund" : "cash"}.`]);
+  out.push(["HOW OFTEN", `I check my rules every ${r.check} and only trade then.`]);
+  return out;
+}
+function cardHTML() {
+  const A = allAssets(), pb = { yes: "beat", no: "not beat", same: "about tie" }[st.pred.beat];
+  return `<div class="tcard"><div class="tc-top"><div class="tc-st"><small>STATION</small><b>${esc(st.station || "?")}</b></div>
+    <div style="flex:1"><div class="tc-name">${esc(st.name || "My Theory")}</div><div class="tc-by">by ${esc(st.who)}${st.legend ? ` · borrowing from ${esc(st.legend)}` : ""}</div><div class="tc-tags">${st.fams.map(f => `<span>${esc(f)}</span>`).join("")}</div></div></div>
+    <div class="tc-body"><div class="tc-col">
+      <div class="tc-h">I believe</div><div class="tc-quote">"${esc(st.belief)}"</div>
+      ${st.leftOut ? `<div class="tc-h">What I'm leaving out from ${esc((st.legend || "the legend").split(" ").pop())}</div><div style="font-size:16px">${esc(st.leftOut)}</div>` : ""}
+      <div class="tc-h">What I can own</div><div class="tc-own">${A.map(T => `<span><b>${esc(T)}</b>${esc(nameOf(T) === T ? "" : nameOf(T))}</span>`).join("")}<span><b>$</b>Cash</span></div>
+      <div class="tc-h">My pledge</div><div class="tc-pledge"><b>I will never</b> ${esc(st.never)}<br><b>even if</b> ${esc(st.evenIf)}</div></div>
+    <div class="tc-col"><div class="tc-h">My rules</div>${ruleLines().map(([k, t]) => `<div class="tc-rule"><b>${k}</b><span>${esc(t)}</span></div>`).join("")}
+      <div class="tc-h">Stress test: what my rules say</div><div class="tc-stress">${STRESS.map((q, i) => `<div><i>${["35% crash:", "A friend's stock doubles:", "3 flat years:", "One holding hits half:"][i]}</i> ${esc(st.stress[i] || "(not answered)")}</div>`).join("")}</div></div></div>
+    <div class="tc-foot"><span>Prediction: it will <b>${esc(pb || "?")}</b> the S&amp;P 500</span><span>Worst drop: <b>${st.pred.dd !== "" ? esc(st.pred.dd) + "%" : "?"}</b></span><span>Trades: <b>${st.pred.trades !== "" ? esc(st.pred.trades) : "?"}</b></span>${st.risk ? `<span style="flex-basis:100%">Biggest risk: ${esc(st.risk)}</span>` : ""}</div></div>`;
+}
+function renderCard() {
+  $("#form").innerHTML = `<div class="panel no-present no-print"><div class="row"><label for="stn" style="font-weight:700">Station number (your teacher will tell you):</label><input class="f num" id="stn" value="${esc(st.station)}" maxlength="3">
+      <span style="flex:1"></span><button class="btn" id="edit">Edit my theory</button><button class="btn main" id="present">⛶ Show full screen for the gallery walk</button></div></div>
+    ${cardHTML()}
+    <div class="panel no-present no-print"><div class="lbl">After the gallery walk</div>Read your feedback. Fix any loophole in step 06, change a rule in step 03 if you want, then run your backtest.<div style="margin-top:10px;display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="fixL">Add my loophole fix</button><button class="btn main" id="toTest">I'm ready: run my backtest →</button></div></div>
+    <button class="btn exitp" id="exitp">Exit full screen</button>`;
+  $("#stn").onchange = () => { st.station = $("#stn").value.trim(); save(); renderCard(); };
+  $("#edit").onclick = () => { st.view = "build"; st.step = 1; save(); render(); };
+  $("#fixL").onclick = () => { st.view = "build"; st.step = 6; save(); render(); };
+  $("#toTest").onclick = () => { st.view = "test"; save(); render(); scrollTo(0, 0); };
+  const exit = () => { document.body.classList.remove("present"); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  $("#present").onclick = () => { document.body.classList.add("present"); const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); scrollTo(0, 0); };
+  $("#exitp").onclick = exit;
+  document.onfullscreenchange = () => { if (!document.fullscreenElement) document.body.classList.remove("present"); };
+}
+function renderTest() {
+  $("#form").innerHTML = `<div class="panel"><div class="lbl">Ready to test</div><div class="tc-name" style="font-family:var(--display);font-size:28px;font-weight:700">${esc(st.name || "My Theory")}</div>
+    ${ruleLines().map(([k, t]) => `<div class="tc-rule"><b>${k}</b><span>${esc(t)}</span></div>`).join("")}
+    <div class="row no-print" style="margin-top:10px"><button class="btn" id="editR">Change a rule</button><button class="btn" id="seeCard">See my Theory Card</button></div></div>
+    <button class="btn go" id="runBtn">▶ Run my backtest on 10 years of real data</button><div id="msg"></div>`;
+  $("#editR").onclick = () => { st.view = "build"; st.step = 3; save(); render(); };
+  $("#seeCard").onclick = () => { st.view = "card"; save(); render(); };
   $("#runBtn").onclick = go;
 }
 function problems() {
@@ -218,7 +346,7 @@ function renderResults(res, data, A) {
     <div class="actions no-print" style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end"><button class="btn" onclick="window.print()">Print my results</button></div></div>`;
   $("#out").scrollIntoView({ behavior: "smooth" });
 }
-renderForm();
+render();
 </script>
 </body>
 </html>
