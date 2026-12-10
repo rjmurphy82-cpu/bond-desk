@@ -2,6 +2,8 @@
 // To add a page to the menu, add it to NAV below. The page's <body data-page="..."> marks it as current.
 (function () {
   var NAV = [
+    { group: "Final Exam Review" },
+    { href: "/final-review-live", ch: "★", label: "Final Review Live", page: "final-review-live" },
     { group: "Current Events" },
     { href: "/ipo-live", ch: "★", label: "IPO Live: Anthropic & Nvidia", page: "ipo-live" },
     { group: "Unit 7: Investment Theory" },
