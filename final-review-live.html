@@ -508,7 +508,7 @@ const MOCK=/[?&]mock=1/.test(location.search);
 const ROLE=window.BRL_ROLE||"student";
 const GAME="finalreviewlive"; // keeps each live game's codes separate
 const hdr=()=>`<h1 class="title">Final Review <span>Live.</span></h1>
-  <p class="lede">${ROLE==="teacher"?"Teacher screen. Put this on the projector, create a game, and students join on their devices with the code. Five rounds, one per unit: Markets Overview, The Markets and the Fed, Bonds, Derivatives, and Investment Theory. Each round opens with a notes card to teach from. Right answers earn 600 points plus up to 400 for speed; set the wrong-answer penalty below.":"A final exam review you play on your own: Unit 1 Markets Overview, Unit 2 The Markets, Unit 4 Bonds, Unit 5 Derivatives and Unit 7 Investment Theory. Have a calculator ready. Right answers earn 600 points plus up to 400 more for speed. At the end you get a report on what to practice, and you can practice it right here."}</p>`;
+  <p class="lede">${ROLE==="teacher"?"Teacher screen. Put this on the projector, create a game, and students join on their devices with the code. Five rounds, one per unit: Markets Overview, The Markets and the Fed, Bonds, Derivatives, and Investment Theory. Each round opens with a notes card to teach from. Right answers earn 600 points plus up to 400 for speed; set the wrong-answer penalty below.":"A final exam review you play on your own: Unit 1 Markets Overview, Unit 2 The Markets, Unit 4 Bonds, Unit 5 Derivatives and Unit 7 Investment Theory. Have a calculator ready. Play it timed (600 points for a right answer plus up to 400 for speed), with extra time, or with no clock at all, and pick which units to review. At the end you get a report on what to practice, and you can practice it right here."}</p>`;
 function home(){
   stopTick();KEYPICK=KEYNEXT=null;setFit(false);$("#who").hidden=true;
   ROLE==="teacher"?hostSetup():/[?&]code=\d{4}/.test(location.search)?joinForm():soloStart();
@@ -518,12 +518,20 @@ function home(){
 let SOLO=null;
 function soloStart(){
   setFit(false);
-  app.innerHTML=`${hdr()}<div class="panel" style="margin-top:0"><h2>Play on your own</h2><p>Five rounds, one per unit (1, 2, 4, 5 and 7), 4 questions each. Tap Study notes first for each unit's big ideas and formulas. Type your name (first name and last initial) to start. Play as many times as you want: you get new questions each time.</p>
+  app.innerHTML=`${hdr()}<div class="panel" style="margin-top:0"><h2>Play on your own</h2><p>Pick how you want to review, type your name (first name and last initial), and start. Tap Study notes for each unit's big ideas and formulas. Play as many times as you want: you get new questions each time.</p>
+    <p><b>How do you want to play?</b></p><div class="seg" id="md"><button data-v="1" aria-pressed="true">Timed: points for speed</button><button data-v="2">Extra time (double)</button><button data-v="0">No clock: take your time</button></div>
+    <p><b>Which units?</b> Tap to turn a unit on or off.</p><div class="seg" id="un">${ORDER.map(k=>`<button data-k="${k}" aria-pressed="true">${esc(SKILLS[k].short)}</button>`).join("")}</div>
+    <p><b>Questions per unit:</b></p><div class="seg" id="pq"><button data-v="4" aria-pressed="true">4</button><button data-v="8">8</button><button data-v="99">All of them</button></div>
     <input class="field" id="nm" maxlength="24" autocomplete="off" placeholder="Jordan M.">
     <div class="err" id="er"></div><button class="btn main" id="go">Start</button> <button class="btn" id="back">Join a class game instead</button> <button class="btn" id="notes">Study notes</button></div>`;
   const nm=$("#nm");nm.focus();
-  const go=()=>{const n=nm.value.trim();if(!n){$("#er").textContent="Type your name first.";return}
-    timeMult=1;SOLO={name:n,ids:buildGame(4,Math.floor(Math.random()*1e9)),seed:Math.floor(Math.random()*1e9),i:0,score:0,log:[]};
+  let mode=1,per=4;const units=new Set(ORDER);
+  const seg=(id,set)=>$(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$(id).children].forEach(x=>x.setAttribute("aria-pressed",x===b));set(+b.dataset.v)};
+  seg("#md",v=>mode=v);seg("#pq",v=>per=v);
+  $("#un").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;units.has(k)?units.delete(k):units.add(k);b.setAttribute("aria-pressed",units.has(k));$("#er").textContent=""};
+  const go=()=>{const n=nm.value.trim();if(!units.size){$("#er").textContent="Turn on at least one unit.";return}if(!n){$("#er").textContent="Type your name first.";return}
+    timeMult=mode||1;const ids=buildGame(per,Math.floor(Math.random()*1e9)).filter(id=>units.has(byId[id].sk));
+    SOLO={name:n,ids,timed:mode>0,units:ORDER.filter(k=>units.has(k)),seed:Math.floor(Math.random()*1e9),i:0,score:0,log:[]};
     $("#who").textContent=n;$("#who").hidden=false;soloNext()};
   $("#go").onclick=go;nm.onkeydown=e=>{if(e.key==="Enter")go()};$("#back").onclick=joinForm;$("#notes").onclick=studyNotes;
 }
@@ -533,9 +541,9 @@ function studyNotes(){
   $("#back").onclick=home;scrollTo(0,0);
 }
 const notesHTML=k=>`<ul class="notes">${SKILLS[k].notes.map(n=>`<li>${n}</li>`).join("")}</ul>`;
-function interstitial(sk,roundNo,total,cb){
+function interstitial(sk,roundNo,total,cb,label){
   const S=SKILLS[sk];setFit(false);
-  app.innerHTML=`<div class="interstitial"><div class="r">Round ${roundNo} of ${total}</div><h2>${esc(S.name)}</h2><p>${esc(S.desc)} ${secsLabel(sk)}</p>${notesHTML(sk)}<button class="btn main" id="go">Go</button></div>`;
+  app.innerHTML=`<div class="interstitial"><div class="r">Round ${roundNo} of ${total}</div><h2>${esc(S.name)}</h2><p>${esc(S.desc)} ${label||secsLabel(sk)}</p>${notesHTML(sk)}<button class="btn main" id="go">Go</button></div>`;
   KEYPICK=null;KEYNEXT=()=>{KEYNEXT=null;cb()};$("#go").onclick=KEYNEXT;$("#go").focus();
 }
 const secsLabel=sk=>`${Math.round(SKILLS[sk].secs*timeMult)} seconds per question.`;
@@ -545,14 +553,14 @@ function soloNext(){
   const first=s.i===0||byId[s.ids[s.i-1]].sk!==q.sk;
   const go=()=>{
     const secs=secsFor(q),per=s.ids.filter(id=>byId[id].sk===q.sk).length,k=s.ids.slice(0,s.i+1).filter(id=>byId[id].sk===q.sk).length;
-    const view=renderQuestion(app,q,{label:SKILLS[q.sk].name,num:`Question ${k} of ${per}`,score:s.score,timed:true,secs,onAnswer:(c,ms)=>{
-      const ok=c===q.ans,pts=points(ok,ms,secs);s.score+=pts;s.log.push({sk:q.sk,ok,ms});ok?beep(990,.15):beep(200,.3);
+    const view=renderQuestion(app,q,{label:SKILLS[q.sk].name,num:`Question ${k} of ${per}${s.timed?"":" · no clock"}`,score:s.score,timed:s.timed,secs,onAnswer:(c,ms)=>{
+      const ok=c===q.ans,pts=s.timed?points(ok,ms,secs):(ok?1000:0);s.score+=pts;s.log.push({sk:q.sk,ok,ms});ok?beep(990,.15):beep(200,.3);
       showAnswer(app,q,c,ok,pts,`<div class="row next" style="justify-content:flex-end;margin-top:10px"><button class="btn main" id="nx">${s.i===s.ids.length-1?"See my report":"Next"}</button></div>`);
       app.querySelector(".score").textContent=s.score.toLocaleString()+" pts";
       KEYPICK=null;KEYNEXT=()=>{KEYNEXT=null;s.i++;soloNext()};$("#nx").onclick=KEYNEXT;$("#nx").focus({preventScroll:true});
     }});
   };
-  if(first){const roundNo=ORDER.indexOf(q.sk)+1;interstitial(q.sk,roundNo,ORDER.length,go)}else go();
+  if(first){const roundNo=s.units.indexOf(q.sk)+1;interstitial(q.sk,roundNo,s.units.length,go,s.timed?null:"No clock: take your time.")}else go();
 }
 
 /* ============================================================ REPORT + PRACTICE */
