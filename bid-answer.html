@@ -235,6 +235,7 @@ function devRender() {
 }
 
 if (/[?&]test=1/.test(location.search)) { window.__H = () => H; window.__M = () => M; }
+if (ROLE !== "teacher") { const cs = document.createElement("script"); cs.src = "/calc.js"; document.body.appendChild(cs); } // on-screen calculator for students
 ROLE === "teacher" ? host() : join();
 })();
 </script>

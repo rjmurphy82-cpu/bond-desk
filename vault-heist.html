@@ -79,13 +79,15 @@ function rank(ps) { return ps.slice().sort((a, b) => (b.done ? 1 : 0) - (a.done 
 function needDB() { app.innerHTML = `<div class="card"><h1>Vault <b>Heist</b></h1>${ROLE === "teacher" ? `<p>Class games need the live database. In Vercel, open this project, go to Storage, add Upstash for Redis (free plan), connect it, then redeploy.</p>` : `<p>The class game isn't open yet. Wait for your teacher, then reload.</p>`}<button class="btn big" onclick="location.reload()">Reload</button></div>`; }
 
 // ============================================================ HOST
+// Students sign in one by one; when the teacher starts, the host deals them into teams.
+// Each team shares one progress record (games/CODE/players/team_TID): every teammate sees the same problem, and anyone can answer.
 let H = null;
 async function host() {
   document.getElementById("toplink").href = "/teacher"; document.getElementById("toplink").textContent = "Teacher";
   const N = await C.net("vaultHeistMock"); if (!N) return needDB();
   let per = 3, limit = 15;
   app.innerHTML = `<div class="card"><h1>Vault <b>Heist</b>: class race</h1>
-    <p>Up to 10 teams race through the same five vaults (one per unit) on their iPads. Every problem is math with fresh numbers. A right answer drops a digit into the team's lock. Two misses set off the alarm, which adds ${ALARM} seconds to the team's time (a formula hint adds ${HINT}). This screen shows every team's doors opening. Fastest adjusted time to escape wins; when time runs out, the most progress wins.</p>
+    <p>Every student signs in on their own iPad. When you start, the game puts them on teams (up to 10). Teammates see the same problem on every iPad, and anyone on the team can crack it, so they work it out together. A right answer drops a digit into the team's lock. Two misses set off the alarm, which adds ${ALARM} seconds to the team's time (a formula hint adds ${HINT}). The projector shows every team's doors opening. Fastest adjusted time to escape wins; when time runs out, the most progress wins.</p>
     <h3>Problems per vault</h3><div class="seg" id="pp"><button class="ghost" data-v="2">2 (10 total, about 10 min)</button><button class="ghost" data-v="3" aria-pressed="true">3 (15 total, about 15 min)</button><button class="ghost" data-v="4">4 (20 total, about 20 min)</button></div>
     <h3>Time limit</h3><div class="seg" id="tl"><button class="ghost" data-v="10">10 min</button><button class="ghost" data-v="15" aria-pressed="true">15 min</button><button class="ghost" data-v="20">20 min</button><button class="ghost" data-v="25">25 min</button><button class="ghost" data-v="0">No limit</button></div>
     <div class="err" id="er"></div><button class="btn big" id="go">Create the heist</button></div>`;
@@ -94,54 +96,75 @@ async function host() {
   document.getElementById("go").onclick = async () => {
     document.getElementById("go").disabled = true;
     try { const seed = Math.floor(Math.random() * 1e9); const code = await C.newCode(N, { created: Date.now(), game: GAME, seed, per, limit, state: { phase: "lobby" } });
-      H = { N, code, seed, per, limit, players: {}, state: { phase: "lobby" }, seen: {} };
-      H.off = N.on("games/" + code + "/players", v => { H.players = v || {}; hostRender(); }, 1000); hostRender();
+      H = { N, code, seed, per, limit, players: {}, teams: {}, state: { phase: "lobby" }, seen: {}, size: 3 };
+      // team progress lives in the players hash under team_T0, team_T1, ... (the live store only keeps state + players)
+      H.off = N.on("games/" + code + "/players", v => { v = v || {}; H.players = {}; H.teams = {};
+        Object.entries(v).forEach(([k, x]) => { if (k.startsWith("team_")) H.teams[k.slice(5)] = x; else H.players[k] = x; });
+        if (H.state.phase === "run") lateJoiners(); hostRender(); }, 1000);
+      hostRender();
     } catch (e) { document.getElementById("er").textContent = "Couldn't reach the live database. Try again."; document.getElementById("go").disabled = false; }
   };
 }
-const teamsArr = () => Object.entries(H.players).map(([id, p], i) => ({ id, ...p })).sort((a, b) => (a.joined || 0) - (b.joined || 0));
+const playersArr = () => Object.entries(H.players).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.joined || 0) - (b.joined || 0));
+const teamCount = n => Math.max(2, Math.min(10, Math.round(n / H.size) || 1));
 function hostSet(st) { H.state = st; H.N.set("games/" + H.code + "/state", st).catch(() => {}); hostRender(); }
+function startHeist() {
+  const ps = playersArr(); if (!ps.length) return;
+  const k = Math.min(teamCount(ps.length), ps.length), order = ps.map(p => p.id).sort(() => Math.random() - .5), teams = {}, assign = {};
+  for (let i = 0; i < k; i++) teams["T" + i] = { name: "Team " + C.TEAM_NAMES[i], c: C.TEAM_COLORS[i] };
+  order.forEach((pid, i) => assign[pid] = "T" + (i % k));
+  Object.keys(teams).forEach(tid => { const rec = { vi: 0, pi: 0, pts: 0, alarms: 0, hints: 0, res: "", tries: 0, hint: false, done: false }; H.teams[tid] = rec; H.N.set(`games/${H.code}/players/team_${tid}`, rec).catch(() => {}); });
+  hostSet({ phase: "run", t0: Date.now(), teams, assign }); C.fanfare();
+}
+function lateJoiners() { // anyone who signs in after the start joins the smallest team
+  const st = H.state, missing = playersArr().filter(p => !st.assign[p.id]); if (!missing.length) return;
+  const assign = { ...st.assign };
+  missing.forEach(p => { const counts = Object.keys(st.teams).map(t => [t, Object.values(assign).filter(x => x === t).length]).sort((a, b) => a[1] - b[1]); assign[p.id] = counts[0][0]; });
+  hostSet({ ...st, assign });
+}
+function teamRows() { const st = H.state; return Object.entries(st.teams || {}).map(([tid, t]) => ({ tid, ...t, ...(H.teams[tid] || {}), members: playersArr().filter(p => st.assign[p.id] === tid).map(p => p.name) })); }
 function hostRender() {
-  const st = H.state, ts = teamsArr();
-  ts.forEach((t, i) => { t.c = t.c || C.TEAM_COLORS[i % 10]; });
+  const st = H.state;
   if (st.phase === "lobby") {
-    const url = location.origin + "/vault-heist?code=" + H.code;
+    const url = location.origin + "/vault-heist?code=" + H.code, ps = playersArr(), k = teamCount(ps.length);
     nav.innerHTML = "";
     app.innerHTML = `<div class="vh">Vault <b>Heist</b></div>
-      <div class="joinbox"><div><div style="font-size:22px;font-weight:700;color:var(--muted)">Go to <b style="color:#fff">${esc(location.host)}/vault-heist</b> and enter</div><div class="code">${H.code}</div><div style="font-size:20px;color:var(--muted)">One iPad per team. Calculators out.</div></div><div class="qr">${C.qrSvg(url)}</div></div>
-      <div class="lobby">${ts.length ? ts.map(t => `<span style="--c:${t.c}">${esc(t.name)}</span>`).join("") : `<span style="--c:#555">Waiting for teams…</span>`}</div>
-      <div class="row" style="justify-content:center"><button class="btn big" id="start" ${ts.length ? "" : "disabled"}>Start the heist (${ts.length} team${ts.length === 1 ? "" : "s"})</button></div>`;
-    document.getElementById("start").onclick = () => { hostSet({ phase: "run", t0: Date.now() }); C.fanfare(); };
+      <div class="joinbox"><div><div style="font-size:22px;font-weight:700;color:var(--muted)">Go to <b style="color:#fff">${esc(location.host)}/vault-heist</b> and enter</div><div class="code">${H.code}</div><div style="font-size:20px;color:var(--muted)">Everyone signs in on their own iPad. Calculators out.</div></div><div class="qr">${C.qrSvg(url)}</div></div>
+      <div class="lobby">${ps.length ? ps.map(p => `<span style="--c:#888">${esc(p.name)}</span>`).join("") : `<span style="--c:#555">Waiting for students…</span>`}</div>
+      <div class="row" style="justify-content:center;gap:16px"><span style="font-weight:700">Team size:</span><div class="seg" id="sz">${[2, 3, 4, 5].map(n => `<button class="ghost" data-v="${n}" aria-pressed="${n === H.size}">${n}</button>`).join("")}</div>
+        <button class="btn big" id="start" ${ps.length >= 2 ? "" : "disabled"}>Make ${Math.min(k, ps.length || k)} teams and start (${ps.length} student${ps.length === 1 ? "" : "s"})</button></div>`;
+    document.getElementById("sz").onclick = e => { const b = e.target.closest("button"); if (!b) return; H.size = +b.dataset.v; hostRender(); };
+    document.getElementById("start").onclick = startHeist;
     return;
   }
+  const ts = teamRows();
   if (st.phase === "run") {
-    // alarms + escapes ticker (compare with what we've seen)
     const news = [];
-    ts.forEach(t => { const s = H.seen[t.id] || { alarms: 0, done: false, vi: 0 };
-      if ((t.alarms || 0) > s.alarms) { news.push(`🚨 ALARM: ${t.name}`); }
+    ts.forEach(t => { const s = H.seen[t.tid] || { alarms: 0, done: false, vi: 0 };
+      if ((t.alarms || 0) > s.alarms) news.push(`🚨 ALARM: ${t.name}`);
       if (t.done && !s.done) news.push(`🏁 ${t.name} ESCAPED!`); else if ((t.vi || 0) > s.vi) news.push(`🔓 ${t.name} cracked ${V.VAULTS[(t.vi || 1) - 1].name}`);
-      H.seen[t.id] = { alarms: t.alarms || 0, done: !!t.done, vi: t.vi || 0 }; });
+      H.seen[t.tid] = { alarms: t.alarms || 0, done: !!t.done, vi: t.vi || 0 }; });
     if (news.some(n => n.startsWith("🚨"))) { const f = document.createElement("div"); f.className = "flash"; document.body.appendChild(f); setTimeout(() => f.remove(), 950); C.tone(700, .2, "sawtooth"); }
     if (news.some(n => n.startsWith("🔓") || n.startsWith("🏁"))) C.tone(988, .15);
     if (news.length) H.ticker = news.join("   ·   ");
     const rk = rank(ts);
     nav.innerHTML = `<button class="ghost" id="end">End the heist</button>`;
     document.getElementById("end").onclick = () => { const b = document.getElementById("end"); if (b.dataset.sure) endHeist(); else { b.dataset.sure = 1; b.textContent = "Tap again to end"; } };
-    app.innerHTML = `<div class="runbar"><span class="timer" id="clk">--</span><span class="ticker">${esc(H.ticker || "Heist in progress. Code " + H.code + " to rejoin.")}</span></div>
-      <div class="lanes">${rk.map((t, i) => `<div class="lane ${t.done ? "esc" : ""}" style="--c:${t.c}"><div class="rk">${i + 1}</div><div class="nm">${esc(t.name)}</div>
+    app.innerHTML = `<div class="runbar"><span class="timer" id="clk">--</span><span class="ticker">${esc(H.ticker || "Heist in progress. Late arrivals can still sign in with code " + H.code + ".")}</span></div>
+      <div class="lanes">${rk.map((t, i) => `<div class="lane ${t.done ? "esc" : ""}" style="--c:${t.c}"><div class="rk">${i + 1}</div><div class="nm">${esc(t.name)}<div style="font:600 13px var(--body);color:var(--muted);white-space:normal">${esc(t.members.join(", "))}</div></div>
         <div class="doors">${V.VAULTS.map((v, k) => `<div class="d ${k < (t.vi || 0) || t.done ? "open" : k === (t.vi || 0) ? "now" : ""}" title="${esc(v.name)}">${k === (t.vi || 0) && !t.done ? `<i style="width:${(t.pi || 0) / H.per * 100}%"></i>` : ""}</div>`).join("")}</div>
         <div class="pts">${t.done ? fmtT(adj(t)) : (t.pts || 0)}</div><div class="al">${t.alarms ? "🚨×" + t.alarms : ""}</div></div>`).join("")}</div>`;
     if (!H.clk) H.clk = setInterval(() => { const el = document.getElementById("clk"); if (!el || H.state.phase !== "run") return; const e = (Date.now() - H.state.t0) / 1000;
       if (H.limit) { const left = H.limit * 60 - e; el.textContent = fmtT(left); el.classList.toggle("low", left <= 60); if (left <= 0) endHeist(); } else el.textContent = fmtT(e);
-      if (ts.length && teamsArr().every(t => t.done)) endHeist(); }, 500);
+      const tr = teamRows(); if (tr.length && tr.every(t => t.done)) endHeist(); }, 500);
     return;
   }
   if (st.phase === "end") {
     clearInterval(H.clk); H.clk = null; nav.innerHTML = `<button class="ghost" onclick="location.reload()">New heist</button>`;
     const rk = rank(ts), top = [rk[1], rk[0], rk[2]].filter(Boolean);
     app.innerHTML = `<div class="vh">${rk[0] ? esc(rk[0].name) + " pulled off the heist!" : "Heist over"}</div>
-      <div class="podium">${top.map(t => { const p = rk.indexOf(t) + 1; return `<div class="p${p}" style="--c:${t.c}">${p === 1 ? "🏆" : p === 2 ? "🥈" : "🥉"}<b>${t.done ? fmtT(adj(t)) : (t.vi || 0) + " vaults"}</b>${esc(t.name)}<br><small>${t.pts || 0} pts · ${t.alarms || 0} alarms</small></div>`; }).join("")}</div>
-      <div class="lanes">${rk.map((t, i) => `<div class="lane ${t.done ? "esc" : ""}" style="--c:${t.c}"><div class="rk">${i + 1}</div><div class="nm">${esc(t.name)}</div>
+      <div class="podium">${top.map(t => { const p = rk.indexOf(t) + 1; return `<div class="p${p}" style="--c:${t.c}">${p === 1 ? "🏆" : p === 2 ? "🥈" : "🥉"}<b>${t.done ? fmtT(adj(t)) : (t.vi || 0) + " vaults"}</b>${esc(t.name)}<br><small>${esc(t.members.join(", "))}</small><br><small>${t.pts || 0} pts · ${t.alarms || 0} alarms</small></div>`; }).join("")}</div>
+      <div class="lanes">${rk.map((t, i) => `<div class="lane ${t.done ? "esc" : ""}" style="--c:${t.c}"><div class="rk">${i + 1}</div><div class="nm">${esc(t.name)}<div style="font:600 13px var(--body);color:var(--muted);white-space:normal">${esc(t.members.join(", "))}</div></div>
         <div class="doors">${V.VAULTS.map((v, k) => `<div class="d ${k < (t.vi || 0) || t.done ? "open" : ""}"></div>`).join("")}</div><div class="pts">${t.done ? fmtT(adj(t)) : (t.pts || 0) + " pts"}</div><div class="al">${t.alarms ? "🚨×" + t.alarms : ""}</div></div>`).join("")}</div>
       <p style="color:var(--muted);text-align:center">Escaped teams rank by time (+${ALARM}s per alarm, +${HINT}s per hint). Everyone else ranks by vaults cracked, then points.</p>`;
     C.fanfare();
@@ -149,82 +172,94 @@ function hostRender() {
 }
 function endHeist() { if (H.state.phase === "end") return; hostSet({ ...H.state, phase: "end", t1: Date.now() }); }
 
-// ============================================================ TEAM DEVICE
+// ============================================================ STUDENT DEVICE
 let M = null;
 async function join() {
   const N = await C.net("vaultHeistMock"); if (!N) return needDB();
   const m = location.search.match(/[?&]code=(\d{4})/), saved = C.store.get("vaultHeist.me");
-  app.innerHTML = `<div class="dev"><div class="card"><h1>Vault <b>Heist</b></h1><p>Join your class heist. One iPad per team, calculators out.</p>
+  app.innerHTML = `<div class="dev"><div class="card"><h1>Vault <b>Heist</b></h1><p>Sign in for your class heist. You'll be put on a team when your teacher starts. Calculator out.</p>
     <label><b>Game code</b><input class="field" id="cd" inputmode="numeric" maxlength="4" value="${m ? m[1] : ""}" placeholder="1234"></label>
-    <label><b>Team name</b><input class="field" id="nm" maxlength="18" value="${esc(saved && saved.name || "")}" placeholder="The Bull Market"></label>
-    <div class="err" id="er"></div><button class="btn big" id="go">Join</button>
+    <label><b>Your name</b> (first name and last initial)<input class="field" id="nm" maxlength="24" value="${esc(saved && saved.name || "")}" placeholder="Jordan M."></label>
+    <div class="err" id="er"></div><button class="btn big" id="go">Sign in</button>
     <p style="margin-top:14px"><a href="/vault">Play The Vault on your own instead</a></p></div></div>`;
-  const go = async () => {
+  document.getElementById("go").onclick = async () => {
     const code = document.getElementById("cd").value.trim(), name = document.getElementById("nm").value.trim(), er = document.getElementById("er");
-    if (!/^\d{4}$/.test(code)) return er.textContent = "Type the 4-digit code."; if (!name) return er.textContent = "Type a team name.";
+    if (!/^\d{4}$/.test(code)) return er.textContent = "Type the 4-digit code."; if (!name) return er.textContent = "Type your name.";
     const g = await N.get("games/" + code).catch(() => null); if (!g || g.game !== GAME) return er.textContent = "No heist with that code.";
     let pid = saved && saved.code === code && g.players && g.players[saved.pid] ? saved.pid : null;
-    if (!pid) { pid = "t" + Math.random().toString(36).slice(2, 9); const n = Object.keys(g.players || {}).length;
-      await N.set(`games/${code}/players/${pid}`, { name, joined: Date.now(), c: C.TEAM_COLORS[n % 10], vi: 0, pi: 0, pts: 0, alarms: 0, hints: 0, res: "" }); }
+    if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); await N.set(`games/${code}/players/${pid}`, { name, joined: Date.now() }); }
     C.store.set("vaultHeist.me", { code, pid, name });
-    const me = (await N.get(`games/${code}/players/${pid}`)) || {};
-    M = { N, code, pid, name: me.name || name, c: me.c, seed: g.seed, per: g.per, set: heistSet(g.seed, g.per), vi: me.vi || 0, pi: me.pi || 0, pts: me.pts || 0, alarms: me.alarms || 0, hints: me.hints || 0, res: me.res || "", done: !!me.done, phase: "lobby" };
-    M.off = N.on(`games/${code}/state`, st => { if (!st) return; const was = M.phase; M.phase = st.phase; M.t0 = st.t0;
-      if (st.phase === "run" && was !== "run") { M.done ? doneView() : (M.vi >= 5 ? exitLock() : problem()); }
-      if (st.phase === "end") endView(); if (st.phase === "lobby") lobbyView(); });
-    lobbyView();
+    M = { N, code, pid, name, per: g.per, set: heistSet(g.seed, g.per), st: null, rec: null, key: "" };
+    M.offS = N.on(`games/${code}/state`, st => { if (!st) return; M.st = st; const tid = st.assign && st.assign[pid];
+      if (tid && tid !== M.tid) { M.tid = tid; if (M.offT) M.offT(); M.offT = N.on(`games/${code}/players/team_${tid}`, rec => { if (rec) { M.rec = rec; devRender(); } }, 800); }
+      devRender(); }, 1000);
+    devRender();
   };
-  document.getElementById("go").onclick = go;
 }
-const push = o => M.N.update(`games/${M.code}/players/${M.pid}`, o).catch(() => {});
-function lobbyView() { app.innerHTML = `<div class="dev"><div class="card" style="text-align:center"><span class="pill" style="background:${M.c || "#C1102F"}">${esc(M.name)}</span><h1 style="margin-top:10px">You're in</h1><p>Watch the board. The heist starts when your teacher hits Start. Get a calculator ready.</p></div></div>`; }
+const teamPath = () => `games/${M.code}/players/team_${M.tid}`;
+const team = () => (M.st && M.st.teams && M.tid) ? M.st.teams[M.tid] : null;
+function pill() { const t = team(); return t ? `<span class="pill" style="background:${t.c}">${esc(t.name)}</span>` : `<span class="pill" style="background:#555">${esc(M.name)}</span>`; }
+function devRender() {
+  const st = M.st;
+  if (!st || st.phase === "lobby") { M.key = "lobby"; return app.innerHTML = `<div class="dev"><div class="card" style="text-align:center"><span class="pill" style="background:#555">${esc(M.name)}</span><h1 style="margin-top:10px">You're in</h1><p>When your teacher starts, you'll see your team here. Get a calculator ready.</p></div></div>`; }
+  if (st.phase === "end") { if (M.key === "end") return; M.key = "end"; const r = M.rec || {}; const right = [...(r.res || "")].filter(x => x !== "0").length;
+    return app.innerHTML = `<div class="dev"><div class="card" style="text-align:center">${pill()}<h1>Heist <b>over</b></h1><p>${r.done ? "Your team escaped." : `Your team reached vault ${Math.min(5, (r.vi || 0) + 1)} of 5.`} ${right} of ${(r.res || "").length} cracked, ${r.alarms || 0} alarm${r.alarms === 1 ? "" : "s"}.</p><p>Check the big screen for the podium.</p><p><a href="/vault">Keep practicing on your own in The Vault</a></p></div></div>`; }
+  if (!M.tid || !M.rec) { if (M.key === "wait") return; M.key = "wait"; return app.innerHTML = `<div class="dev"><div class="card" style="text-align:center"><h1>Finding your team…</h1><p>One moment.</p></div></div>`; }
+  const r = M.rec, key = [r.vi, r.pi, r.tries, r.hint, r.done].join(":");
+  if (key === M.key) return; M.key = key;
+  if (r.done) return app.innerHTML = `<div class="dev"><div class="card" style="text-align:center">${pill()}<h1>You <b>escaped!</b></h1><p>${r.pts} points · ${r.alarms} alarm${r.alarms === 1 ? "" : "s"} · ${r.hints} hint${r.hints === 1 ? "" : "s"}</p><p>Watch the big screen for the final standings.</p></div></div>`;
+  if (r.vi >= 5) return exitLock();
+  problem();
+}
+function lastCard() {
+  const L = M.rec.last; if (!L) return "";
+  const q = M.set[L.vi].probs[L.pi];
+  return `<details class="fb ${L.ok ? "" : "no"}" style="margin:0 0 10px" ${L.fresh ? "open" : ""}><summary style="cursor:pointer"><b style="display:inline">${L.ok ? (L.first ? "Last one: click! +100" : "Last one: second try, +50") : "Last one: alarm! (+" + ALARM + "s)"}</b> · answer ${esc(V.show(q))}</summary><ol>${q.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>`;
+}
 function hud(vt) {
-  return `<div class="hudd"><span class="pill" style="background:${M.c || "#C1102F"}">${esc(M.name)}</span><div class="chip"><b>${M.vi + 1}/5</b><small>Vault</small></div><div class="chip"><b>${M.pts}</b><small>Points</small></div><div class="chip"><b>${M.alarms}</b><small>Alarms</small></div>
-    <div class="dial" style="margin-left:auto">${vt.code.map((d, i) => { const rr = i < M.pi ? M.res[M.res.length - M.pi + i] : null; return `<span class="${rr === "1" || rr === "2" ? "on" : rr === "0" ? "jam" : i === M.pi ? "cur" : ""}">${rr ? d : ""}</span>`; }).join("")}</div></div>`;
+  const r = M.rec, done = r.res.slice(r.res.length - r.pi);
+  return `<div class="hudd">${pill()}<div class="chip"><b>${r.vi + 1}/5</b><small>Vault</small></div><div class="chip"><b>${r.pts}</b><small>Points</small></div><div class="chip"><b>${r.alarms}</b><small>Alarms</small></div>
+    <div class="dial" style="margin-left:auto">${vt.code.map((d, i) => { const rr = i < r.pi ? done[i] : null; return `<span class="${rr === "1" || rr === "2" ? "on" : rr === "0" ? "jam" : i === r.pi ? "cur" : ""}">${rr ? d : ""}</span>`; }).join("")}</div></div>`;
 }
 function problem() {
-  if (M.phase !== "run") return;
-  if (M.vi >= 5) return exitLock();
-  const vt = M.set[M.vi], q = vt.probs[M.pi]; let tries = 0, hinted = false, finished = false;
-  app.innerHTML = `<div class="dev">${hud(vt)}<div class="case"><div class="kind">${esc(vt.v.name)} · ${esc(vt.v.topic)} · Problem ${M.pi + 1} of ${M.per}</div>
+  const r = M.rec, vt = M.set[r.vi], q = vt.probs[r.pi];
+  app.innerHTML = `<div class="dev">${hud(vt)}${lastCard()}<div class="case"><div class="kind">${esc(vt.v.name)} · ${esc(vt.v.topic)} · Problem ${r.pi + 1} of ${M.per}</div>
     <div class="story">${esc(q.story)}</div><div class="q">${esc(q.q)}</div>
+    <p style="margin:8px 0 0;color:#555;font-size:15px">Your whole team sees this problem. Work it out together; anyone can enter the answer.</p>
     <div class="entry"><button class="pm" id="pm" aria-label="Plus or minus">±</button><div class="box" id="box">${q.pre ? `<span>${esc(q.pre)}</span>` : ""}<input id="ans" inputmode="decimal" autocomplete="off" aria-label="Your answer">${q.suf ? `<span>${esc(q.suf)}</span>` : ""}</div>
-      <button class="btn big" id="ok">Crack it</button><button class="ghost" id="hn">Hint (+${HINT}s)</button></div><div id="hint"></div><div id="fb"></div></div></div>`;
-  const inp = document.getElementById("ans"); inp.focus();
+      <button class="btn big" id="ok">Crack it</button><button class="ghost" id="hn" ${r.hint ? "disabled" : ""}>Hint (+${HINT}s)</button></div>
+    ${r.hint ? `<div class="hint">${esc(q.formula)}</div>` : ""}
+    <div id="fb">${r.tries ? `<div class="fb try"><b>The lock didn't turn.</b>One more try for your team.</div>` : ""}</div></div></div>`;
+  const inp = document.getElementById("ans");
   document.getElementById("pm").onclick = () => { const v = inp.value.trim(); inp.value = /^[-−]/.test(v) ? v.replace(/^[-−]/, "") : "-" + v; inp.focus(); };
-  document.getElementById("hn").onclick = () => { if (hinted || finished) return; hinted = true; M.hints++; push({ hints: M.hints }); document.getElementById("hint").innerHTML = `<div class="hint">${esc(q.formula)}</div>`; document.getElementById("hn").disabled = true; };
-  const finish = (ok, first) => {
-    finished = true; const pts = ok ? (first ? 100 : 50) : 0; M.pts += pts; M.res += ok ? (first ? "2" : "1") : "0";
-    if (!ok) { M.alarms++; C.tone(880, .18, "sawtooth"); } else C.tone(523, .12);
-    M.pi++; const opened = M.pi >= M.per; if (opened) { M.vi++; M.pi = 0; }
-    push({ vi: M.vi, pi: M.pi, pts: M.pts, alarms: M.alarms, res: M.res });
-    document.getElementById("fb").innerHTML = `<div class="fb ${ok ? "" : "no"}"><b>${ok ? (first ? "Click! +100" : "Second try. +50") : "Alarm! Answer: " + esc(V.show(q)) + " (+" + ALARM + "s)"}</b><ol>${q.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>
-      <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn big" id="nx">${opened ? (M.vi >= 5 ? "To the exit" : "Vault open! Next vault") : "Next problem"}</button></div>`;
-    ["ok", "hn", "pm"].forEach(id => document.getElementById(id).disabled = true); inp.disabled = true;
-    const nx = document.getElementById("nx"); nx.focus(); nx.onclick = problem;
+  document.getElementById("hn").onclick = async () => { const cur = await M.N.get(teamPath()); if (!cur || cur.vi !== r.vi || cur.pi !== r.pi || cur.hint) return; await M.N.update(teamPath(), { hint: true, hints: (cur.hints || 0) + 1 }).catch(() => {}); };
+  const submit = async () => {
+    const ok = V.check(q, inp.value); if (ok === null) return document.getElementById("fb").innerHTML = `<div class="fb try"><b>Numbers only</b>Like 12.5 or -3000.</div>`;
+    document.getElementById("ok").disabled = true;
+    const cur = await M.N.get(teamPath()).catch(() => null);
+    if (!cur || cur.vi !== r.vi || cur.pi !== r.pi) { M.rec = cur || M.rec; M.key = ""; return devRender(); } // a teammate already answered it
+    if (!ok && !cur.tries) { C.tone(150, .2, "square"); return M.N.update(teamPath(), { tries: 1 }).catch(() => {}); }
+    const first = !cur.tries, pts = ok ? (first ? 100 : 50) : 0; if (ok) C.tone(523, .12); else C.tone(880, .18, "sawtooth");
+    let vi = cur.vi, pi = cur.pi + 1; if (pi >= M.per) { vi++; pi = 0; }
+    await M.N.update(teamPath(), { vi, pi, tries: 0, hint: false, pts: (cur.pts || 0) + pts, alarms: (cur.alarms || 0) + (ok ? 0 : 1), res: (cur.res || "") + (ok ? (first ? "2" : "1") : "0"),
+      last: { vi: cur.vi, pi: cur.pi, ok, first, fresh: true, by: M.name } }).catch(() => {});
   };
-  const submit = () => { if (finished) return; const ok = V.check(q, inp.value);
-    if (ok === null) return document.getElementById("fb").innerHTML = `<div class="fb try"><b>Numbers only</b>Like 12.5 or -3000.</div>`;
-    tries++; if (ok) return finish(true, tries === 1);
-    if (tries === 1) { const b = document.getElementById("box"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); C.tone(150, .2, "square"); document.getElementById("fb").innerHTML = `<div class="fb try"><b>The lock didn't turn.</b>One more try.</div>`; inp.select(); return; }
-    finish(false, false); };
   document.getElementById("ok").onclick = submit; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); submit(); } };
 }
 function exitLock() {
   const need = M.set.map(vt => vt.code[0]).join("");
-  app.innerHTML = `<div class="dev"><div class="case"><div class="kind">The exit</div><div class="story">Last lock. The master code is the <b>first digit</b> of each vault's code, in order:</div>
+  app.innerHTML = `<div class="dev">${pill()}<div class="case" style="margin-top:10px">${lastCard()}<div class="kind">The exit</div><div class="story">Last lock. The master code is the <b>first digit</b> of each vault's code, in order:</div>
     <div style="font-family:var(--display);font-size:26px;letter-spacing:.15em;margin:8px 0">${M.set.map(vt => vt.code.join("")).join(" · ")}</div>
     <div class="entry"><div class="box"><input id="ans" inputmode="numeric" maxlength="5" placeholder="•••••" aria-label="Master code"></div><button class="btn big" id="ok">Escape</button></div><div id="fb"></div></div></div>`;
-  const inp = document.getElementById("ans"); inp.focus();
-  const go = () => { if (inp.value.replace(/\D/g, "") !== need) { C.tone(150, .2, "square"); document.getElementById("fb").innerHTML = `<div class="fb try"><b>Wrong code.</b>First digit of each code, left to right.</div>`; return; }
-    M.done = true; const t = (Date.now() - M.t0) / 1000; push({ done: true, t: Math.round(t) }); M.t = t; C.fanfare(); doneView(); };
+  const inp = document.getElementById("ans");
+  const go = async () => { if (inp.value.replace(/\D/g, "") !== need) { C.tone(150, .2, "square"); document.getElementById("fb").innerHTML = `<div class="fb try"><b>Wrong code.</b>First digit of each code, left to right.</div>`; return; }
+    const cur = await M.N.get(teamPath()).catch(() => null); if (cur && cur.done) return;
+    await M.N.update(teamPath(), { done: true, t: Math.round((Date.now() - M.st.t0) / 1000) }).catch(() => {}); C.fanfare(); };
   document.getElementById("ok").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
 }
-function doneView() { app.innerHTML = `<div class="dev"><div class="card" style="text-align:center"><h1>You <b>escaped!</b></h1><p>${M.pts} points · ${M.alarms} alarm${M.alarms === 1 ? "" : "s"} · ${M.hints} hint${M.hints === 1 ? "" : "s"}</p><p>Watch the big screen for the final standings.</p></div></div>`; }
-function endView() { const right = [...M.res].filter(x => x !== "0").length;
-  app.innerHTML = `<div class="dev"><div class="card" style="text-align:center"><h1>Heist <b>over</b></h1><p>${M.done ? "You escaped." : `You reached vault ${Math.min(5, M.vi + 1)} of 5.`} ${right} of ${M.res.length} cracked, ${M.alarms} alarm${M.alarms === 1 ? "" : "s"}.</p><p>Check the big screen for the podium.</p><p><a href="/vault">Keep practicing on your own in The Vault</a></p></div></div>`; }
 
 if (/[?&]test=1/.test(location.search)) window.__M = () => M;
+if (ROLE !== "teacher") { const cs = document.createElement("script"); cs.src = "/calc.js"; document.body.appendChild(cs); } // on-screen calculator for students
 ROLE === "teacher" ? host() : join();
 })();
 </script>
