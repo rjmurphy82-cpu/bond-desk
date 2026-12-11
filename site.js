@@ -4,6 +4,7 @@
   var NAV = [
     { group: "Final Exam Review" },
     { href: "/final-review-live", ch: "★", label: "Final Review Live", page: "final-review-live" },
+    { href: "/vault", ch: "#", label: "The Vault: Math Heist", page: "vault" },
     { group: "Current Events" },
     { href: "/ipo-live", ch: "★", label: "IPO Live: Anthropic & Nvidia", page: "ipo-live" },
     { group: "Unit 7: Investment Theory" },
