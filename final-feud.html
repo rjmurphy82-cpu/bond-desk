@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Feud | District 214 Finance &amp; Investing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/class-games.css">
+<style>
+.fhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.fhead .round{background:var(--red);border-radius:10px;padding:4px 14px;font-family:var(--display);font-size:22px;font-weight:700;text-transform:uppercase}
+.fhead .mult{background:var(--gold);color:#111;border-radius:10px;padding:4px 14px;font-family:var(--display);font-size:22px;font-weight:700}
+.survey{font-family:var(--display);font-weight:600;font-size:clamp(30px,4vw,54px);line-height:1.1;margin:6px 0 14px;text-align:center}
+.feud{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:1200px;margin:0 auto}
+@media (max-width:760px){.feud{grid-template-columns:1fr}}
+.slot{display:flex;align-items:center;gap:12px;background:#1F3A93;border:4px solid #10246A;border-radius:14px;min-height:clamp(64px,9vh,96px);padding:0 16px;font-family:var(--display);font-weight:700;font-size:clamp(22px,2.6vw,36px);cursor:pointer;text-align:left;width:100%;color:#fff}
+.slot .n{background:#10246A;border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center;font-size:.8em;flex:0 0 auto}
+.slot .a{flex:1;line-height:1.05}
+.slot .a small{display:block;font:600 14px var(--body);color:#C9D6FF}
+.slot .pts{background:var(--gold);color:#111;border-radius:8px;padding:0 12px;min-width:2.4em;text-align:center}
+.slot.hid .a,.slot.hid .pts{visibility:hidden}
+.slot.shown{background:#2a4bb8;animation:flip .45s ease}
+.slot.missed{background:#3a3a3a;border-color:#2a2a2a}
+@keyframes flip{0%{transform:rotateX(90deg)}100%{transform:none}}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:18px 0}
+.strikes{display:flex;gap:8px}
+.strikes span{width:64px;height:64px;border-radius:12px;border:4px solid #555;display:grid;place-items:center;font-family:var(--display);font-size:46px;color:#555}
+.strikes span.on{border-color:var(--bad);color:#fff;background:var(--bad)}
+.bank{font-family:var(--display);font-size:40px;font-weight:700;background:#000;border:3px solid var(--gold);color:var(--gold);border-radius:12px;padding:0 20px}
+.status{text-align:center;font-size:24px;font-weight:700;min-height:1.4em}
+.bigx{position:fixed;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:40vh;color:var(--bad);text-shadow:0 0 40px #000;pointer-events:none;animation:xx .8s ease forwards;z-index:70}
+@keyframes xx{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.05);opacity:1}75%{opacity:1}100%{opacity:0}}
+.podium{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:20px 0}
+.podium div{background:var(--panel2);border-top:8px solid var(--c);border-radius:14px;padding:14px 18px;text-align:center;min-width:170px}
+.podium .p1{min-height:220px;background:#3a2f0b}.podium .p2{min-height:180px}.podium .p3{min-height:150px}
+.podium b{display:block;font-family:var(--display);font-size:44px}
+</style>
+</head>
+<body>
+<header class="top"><img src="/logo-214.png" alt="District 214"><div class="logo">Final <b>Feud</b></div><a href="/teacher">Teacher</a><a href="/#final">Final Exam Review</a><nav id="nav"></nav></header>
+<main id="app"></main>
+<div class="scorebar hidden" id="bar"></div>
+<div class="ov hidden" id="spin"><div class="lab" id="spinLab"></div><div class="nm" id="spinNm"></div></div>
+<script src="/class-net.js"></script>
+<script>
+(() => {
+"use strict";
+const C = window.CLASS, esc = C.esc, app = document.getElementById("app"), bar = document.getElementById("bar"), nav = document.getElementById("nav");
+// Survey boards: points are the "class survey" values (they add to 100). alt = other answers to accept.
+const BOARDS = [
+  { u: 1, q: "Name a kind of DEBT security", a: [["Treasury bond or T-bill", 32, "U.S. government"], ["Corporate bond", 26], ["Municipal (city or state) bond", 20], ["CD (certificate of deposit)", 14], ["Savings bond", 8]] },
+  { u: 1, q: "Name something you can read on a stock quote", a: [["Price (last trade)", 24], ["P/E ratio", 20], ["Dividend yield", 16], ["Market cap", 14], ["52-week range", 10, "high and low"], ["Bid and ask", 9], ["Volume", 7]] },
+  { u: 1, q: "Name a way to lower the risk in your portfolio", a: [["Diversify", 34, "spread it out"], ["Buy an index fund", 22], ["Add bonds", 18], ["Invest for the long term", 14, "time horizon"], ["Skip options and futures", 12, "avoid derivatives"]] },
+  { u: 1, q: "Name something that eats into your investment returns", a: [["Inflation", 32], ["Fees", 24, "expense ratio"], ["Taxes", 18], ["A market crash", 14], ["Panic selling", 12]] },
+  { u: 2, q: "Name a sector that holds up in a recession", a: [["Consumer Staples", 36, "food, soap, toothpaste"], ["Utilities", 32, "electric, water"], ["Health Care", 26], ["Communication services", 6, "phone service"]] },
+  { u: 2, q: "Name a recession from the Recession Files", a: [["The Great Depression", 26], ["2020 (COVID)", 20], ["2001 (dot-com)", 15], ["1981–82 (Volcker)", 13], ["1973–75 (oil embargo)", 11], ["Panic of 1907", 9], ["1990–91", 6]] },
+  { u: 2, q: "Name something that happens when the Fed raises rates", a: [["Loans cost more", 30, "car loans, mortgages"], ["People spend less", 20], ["Stocks often fall", 18], ["Bond yields rise", 14], ["Inflation slows", 11], ["Savings accounts pay more", 7]] },
+  { u: 2, q: "Name a number you'd use to value a company going public", a: [["Earnings (profit)", 30, "net income"], ["P/E multiple", 26], ["Revenue", 18], ["Similar companies (comps)", 14], ["Number of shares", 12]] },
+  { u: 4, q: "Name something that makes a bond riskier", a: [["A low credit rating", 30, "junk"], ["A long maturity", 20], ["A big debt load", 18], ["Low interest coverage", 14], ["Rising interest rates", 11], ["A small cash cushion", 7]] },
+  { u: 4, q: "Name an investment-grade bond rating", a: [["AAA", 34], ["AA", 26], ["A", 22], ["BBB", 18]] },
+  { u: 4, q: "Name a word you'd find on a bond", a: [["Coupon", 28, "interest rate"], ["Maturity", 24, "due date"], ["Face value", 20, "par"], ["Yield", 16], ["Rating", 12]] },
+  { u: 4, q: "Name a kind of bond issuer", a: [["The U.S. Treasury", 40, "federal government"], ["A company (corporate)", 34], ["A city or state (municipal)", 26]] },
+  { u: 5, q: "Name a kind of derivative", a: [["Option (call or put)", 34], ["Futures contract", 30], ["Interest rate swap", 20], ["Credit default swap", 16, "CDS"]] },
+  { u: 5, q: "Name a business that might BUY futures to hedge", a: [["An airline", 24, "jet fuel"], ["A bakery", 22, "wheat"], ["A coffee shop chain", 18], ["A trucking company", 14, "diesel"], ["A cereal company", 12], ["A candy maker", 10, "sugar"]] },
+  { u: 5, q: "Name a word that goes with options", a: [["Premium", 28], ["Strike price", 24], ["Call", 16], ["Put", 16], ["Breakeven", 10], ["Expiration", 6]] },
+  { u: 5, q: "Name a reason to use a derivative", a: [["To hedge (lower risk)", 38, "protect"], ["To speculate (bet)", 30], ["To lock in a price", 20], ["Leverage (small cost, big exposure)", 12]] },
+  { u: 7, q: "Name an investing style", a: [["Value", 28], ["Growth", 24], ["Passive (index)", 20], ["Momentum", 16, "trend"], ["Contrarian", 12]] },
+  { u: 7, q: "Name a tool a fundamental analyst uses", a: [["P/E ratio", 30], ["EPS", 24], ["Book value", 16], ["Moat", 14, "competitive edge"], ["Revenue growth", 10], ["Dividend yield", 6]] },
+  { u: 7, q: "Name a mistake investors make", a: [["Panic selling", 28], ["Chasing hot stocks", 22, "FOMO"], ["Not diversifying", 20], ["Paying high fees", 14], ["Trying to time the market", 10], ["Not having rules", 6, "no plan"]] },
+  { u: 7, q: "Name something that makes a rule TESTABLE", a: [["A measure", 30, "like P/E or price"], ["A number", 28, "like 15%"], ["An action", 24, "buy or sell"], ["A direction", 18, "above or below"]] }
+];
+const UNITS = { 1: "Markets Overview", 2: "The Markets & the Fed", 4: "Bonds", 5: "Derivatives", 7: "Investment Theory" };
+const KEY = "finalFeud.game";
+let G = null;
+const save = () => C.store.set(KEY, G);
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pickBoards(n) { // at least one board per unit, then fill, in mixed order
+  const by = {}; BOARDS.forEach((b, i) => (by[b.u] = by[b.u] || []).push(i));
+  const out = Object.values(by).map(l => shuffle(l)[0]); const rest = shuffle(BOARDS.map((_, i) => i).filter(i => !out.includes(i)));
+  return shuffle(out).concat(rest).slice(0, n);
+}
+const multFor = i => i === G.order.length - 1 ? 3 : i === G.order.length - 2 ? 2 : 1;
+
+function setup() {
+  bar.classList.add("hidden"); nav.innerHTML = "";
+  const saved = C.store.get(KEY); let n = 8, nb = 7;
+  app.innerHTML = `<div class="card"><h1>Final <b>Feud</b></h1>
+    <p>Survey says! Survey boards from all five units. A random team gets each board. They keep guessing until they clear it or get three strikes. Then a random team gets one guess to steal the bank. The last two boards are worth double and triple.</p>
+    ${saved && saved.phase !== "over" ? `<div class="row" style="margin:6px 0 14px"><button class="btn big" id="resume">Resume the game in progress</button></div>` : ""}
+    <h3>How many teams?</h3><div class="seg" id="tn">${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `<button class="ghost" data-v="${k}" aria-pressed="${k === n}">${k}</button>`).join("")}</div>
+    <div class="teams" id="names"></div>
+    <h3>How many boards?</h3><div class="seg" id="nb">${[5, 7, 10, 15, 20].map(k => `<button class="ghost" data-v="${k}" aria-pressed="${k === nb}">${k}${k === 5 ? " (about 15 min)" : k === 10 ? " (about 30 min)" : k === 20 ? " (all of them)" : ""}</button>`).join("")}</div>
+    <div class="row" style="margin-top:18px"><button class="btn big" id="go">Start the Feud</button></div>
+    <div class="how"><div><h4>Playing a board</h4><ul><li>The spinner picks a team to start.</li><li>Tap an answer on the board when the team says it. Tap the big X for a strike.</li><li>Points pile up in the bank.</li></ul></div>
+      <div><h4>Steals</h4><ul><li>After 3 strikes, the spinner picks a steal team (teams that haven't stolen yet come first).</li><li>One guess. Right: they take the bank. Wrong: the bank goes to the first team.</li></ul></div>
+      <div><h4>Clear the board</h4><ul><li>Reveal every answer before 3 strikes and the team keeps the bank.</li><li>Use "Reveal the rest" after each board so everyone sees all the answers.</li></ul></div></div></div>`;
+  const names = () => { const box = document.getElementById("names"), old = [...box.querySelectorAll("input")].map(i => i.value);
+    box.innerHTML = Array.from({ length: n }, (_, i) => `<input style="--c:${C.TEAM_COLORS[i]}" maxlength="18" value="${esc(old[i] || "Team " + C.TEAM_NAMES[i])}" aria-label="Team ${i + 1} name">`).join(""); };
+  names();
+  const seg = (id, fn) => document.getElementById(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; [...b.parentNode.children].forEach(x => x.setAttribute("aria-pressed", x === b)); fn(+b.dataset.v); };
+  seg("tn", v => { n = v; names(); }); seg("nb", v => nb = v);
+  if (saved && saved.phase !== "over") document.getElementById("resume").onclick = () => { G = saved; render(); };
+  document.getElementById("go").onclick = () => {
+    const tn = [...document.querySelectorAll("#names input")].map((x, i) => x.value.trim() || "Team " + C.TEAM_NAMES[i]);
+    G = { teams: tn.map((name, i) => ({ name, c: C.TEAM_COLORS[i], s: 0, starts: 0, steals: 0 })), order: pickBoards(nb), bi: 0, phase: "pick" };
+    save(); render();
+  };
+}
+function scores(active) {
+  bar.classList.remove("hidden");
+  bar.innerHTML = G.teams.map((t, i) => `<div class="team ${active === i ? "turn" : ""}" style="border-bottom:6px solid ${t.c}"><div class="nm">${esc(t.name)}</div><div class="sc">${t.s}</div>
+    <div class="adj"><button data-i="${i}" data-d="-5" aria-label="Minus 5">−</button><button data-i="${i}" data-d="5" aria-label="Plus 5">+</button></div></div>`).join("");
+  bar.querySelectorAll("button[data-d]").forEach(b => b.onclick = () => { G.teams[+b.dataset.i].s += +b.dataset.d; save(); scores(active); });
+}
+// weighted random: teams with fewer turns of this kind first
+function spin(label, field, exclude, cb) {
+  const pool = G.teams.map((t, i) => i).filter(i => i !== exclude), low = Math.min(...pool.map(i => G.teams[i][field])), cand = pool.filter(i => G.teams[i][field] === low);
+  const winner = cand[Math.floor(Math.random() * cand.length)], ov = document.getElementById("spin"), nm = document.getElementById("spinNm");
+  document.getElementById("spinLab").textContent = label; ov.classList.remove("hidden"); nm.classList.remove("land");
+  let k = 0; const steps = 18 + Math.floor(Math.random() * 6);
+  const tick = () => { const i = k === steps ? winner : pool[Math.floor(Math.random() * pool.length)]; nm.textContent = G.teams[i].name; nm.style.background = G.teams[i].c; C.tone(300 + k * 25, .05, "square");
+    if (k++ < steps) setTimeout(tick, 60 + k * 12); else { nm.classList.add("land"); C.fanfare(); setTimeout(() => { ov.classList.add("hidden"); cb(winner); }, 1400); } };
+  tick();
+}
+function render() {
+  nav.innerHTML = `<button class="ghost" id="new">New game</button>`;
+  const nb = document.getElementById("new"); nb.onclick = () => { if (nb.dataset.sure) { C.store.set(KEY, null); setup(); } else { nb.dataset.sure = 1; nb.textContent = "Tap again to confirm"; } };
+  if (G.phase === "over") return podium();
+  if (G.bi >= G.order.length) { G.phase = "over"; save(); return podium(); }
+  boardView();
+}
+function boardView() {
+  const b = BOARDS[G.order[G.bi]], m = multFor(G.bi), S = G.cur && G.cur.bi === G.bi ? G.cur : null;
+  const shown = S ? S.shown : [], strikes = S ? S.strikes : 0, bank = S ? S.bank : 0;
+  const status = !S ? "" : S.stage === "steal" ? `${esc(G.teams[S.stealer].name)}: one guess to steal ${bank * m} points!` : S.stage === "done" ? S.msg : `${esc(G.teams[S.team].name)} is playing. ${3 - strikes} strike${3 - strikes === 1 ? "" : "s"} left.`;
+  app.innerHTML = `<div class="fhead"><span class="round">Board ${G.bi + 1} of ${G.order.length}</span>${m > 1 ? `<span class="mult">${m === 2 ? "DOUBLE" : "TRIPLE"} POINTS</span>` : ""}<span style="color:var(--muted);font-weight:700">Unit ${b.u}: ${UNITS[b.u]}</span></div>
+    <div class="survey">${esc(b.q)}</div>
+    <div class="feud">${b.a.map((a, i) => { const on = shown.includes(i), miss = S && S.stage === "done" && S.rest && !on;
+      return `<button class="slot ${on || miss ? (miss ? "missed" : "shown") : "hid"}" data-i="${i}"><span class="n">${i + 1}</span><span class="a">${esc(a[0])}${a[2] ? `<small>${esc(a[2])}</small>` : ""}</span><span class="pts">${a[1]}</span></button>`; }).join("")}</div>
+    <div class="ctrl">${!S ? `<button class="btn big" id="start">Spin for who plays this board</button>` : S.stage === "done" ? `${S.rest ? "" : `<button class="ghost" id="rest">Reveal the rest</button>`}<button class="btn big" id="next">${G.bi === G.order.length - 1 ? "Final results" : "Next board"}</button>`
+      : `<div class="strikes">${[0, 1, 2].map(k => `<span class="${k < strikes ? "on" : ""}">X</span>`).join("")}</div><span class="bank">${bank * m}</span>${S.stage === "play" ? `<button class="bad big btn" id="x" style="background:var(--bad)">✗ Strike</button>` : `<button class="bad big btn" id="miss" style="background:var(--bad)">✗ Steal missed</button>`}`}</div>
+    <div class="status">${status}</div>`;
+  scores(S ? (S.stage === "steal" ? S.stealer : S.team) : null);
+  if (!S) return document.getElementById("start").onclick = () => spin("This board goes to", "starts", -1, t => { G.teams[t].starts++; G.cur = { bi: G.bi, team: t, shown: [], strikes: 0, bank: 0, stage: "play" }; save(); boardView(); });
+  if (S.stage === "done") { const r = document.getElementById("rest"); if (r) r.onclick = () => { S.rest = true; save(); boardView(); };
+    return document.getElementById("next").onclick = () => { G.bi++; G.cur = null; save(); render(); }; }
+  const award = (t, why) => { G.teams[t].s += S.bank * m; S.msg = `${why} ${esc(G.teams[t].name)} takes ${S.bank * m} points.`; S.stage = "done"; C.fanfare(); save(); boardView(); };
+  app.querySelectorAll(".slot.hid").forEach(el => el.onclick = () => {
+    const i = +el.dataset.i; S.shown.push(i); S.bank += b.a[i][1]; C.tone(880, .12); setTimeout(() => C.tone(1175, .15), 110);
+    if (S.stage === "steal") return award(S.stealer, "Steal!");
+    if (S.shown.length === b.a.length) return award(S.team, "Board cleared!");
+    save(); boardView(); });
+  const bigX = () => { const d = document.createElement("div"); d.className = "bigx"; d.textContent = "✗"; document.body.appendChild(d); setTimeout(() => d.remove(), 850); C.tone(140, .45, "sawtooth"); };
+  const x = document.getElementById("x");
+  if (x) x.onclick = () => { bigX(); S.strikes++; save();
+    if (S.strikes >= 3) setTimeout(() => spin("Steal chance goes to", "steals", S.team, t => { G.teams[t].steals++; S.stealer = t; S.stage = "steal"; save(); boardView(); }), 900); else boardView(); };
+  const miss = document.getElementById("miss");
+  if (miss) miss.onclick = () => { bigX(); setTimeout(() => award(S.team, "Steal missed!"), 700); };
+}
+function podium() {
+  bar.classList.remove("hidden"); scores(null);
+  const rk = G.teams.slice().sort((a, b) => b.s - a.s), top = [rk[1], rk[0], rk[2]].filter(Boolean); C.fanfare();
+  app.innerHTML = `<div class="survey" style="font-size:clamp(48px,7vw,96px);color:var(--gold)">${esc(rk[0].name)} wins the Feud!</div>
+    <div class="podium">${top.map(t => { const place = rk.indexOf(t) + 1; return `<div class="p${place}" style="--c:${t.c}">${place === 1 ? "🏆" : place === 2 ? "🥈" : "🥉"}<b>${t.s}</b>${esc(t.name)}</div>`; }).join("")}</div>
+    <div class="row" style="justify-content:center"><button class="btn big" id="again">Play again (new boards, same teams)</button></div>`;
+  document.getElementById("again").onclick = () => { G = { ...G, teams: G.teams.map(t => ({ ...t, s: 0, starts: 0, steals: 0 })), order: pickBoards(G.order.length), bi: 0, cur: null, phase: "pick" }; save(); render(); };
+}
+if (/[?&]test=1/.test(location.search)) window.__G = () => G;
+setup();
+})();
+</script>
+</body>
+</html>

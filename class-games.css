@@ -1,0 +1,66 @@
+/* Shared projector look for the final-exam class games: Final Jeopardy, Final Feud, Vault Heist, Bid & Answer. District 214 black/red. */
+:root{--bg:#111;--panel:#1E1E1E;--panel2:#2A2A2A;--red:#C1102F;--gold:#FFC23D;--ink:#111;--paper:#fff;--cream:#F7F6F6;--muted:#9A9A9A;--line:rgba(255,255,255,.16);--good:#1E9E5A;--bad:#D7263D;
+  --display:"Oswald","Arial Narrow",Impact,sans-serif;--body:"Barlow",Arial,Helvetica,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--body);background:var(--bg);color:#fff;overflow-x:hidden}
+.disp{font-family:var(--display);font-weight:700;letter-spacing:.5px}
+.mono{font-family:Consolas,"Arial Narrow",monospace}
+header.top{display:flex;align-items:center;gap:14px;padding:10px 22px;background:var(--panel);border-bottom:4px solid var(--red);flex-wrap:wrap}
+header.top img{height:34px;border-radius:3px}
+header.top .logo{font-family:var(--display);font-weight:700;font-size:24px;text-transform:uppercase;letter-spacing:.04em}
+header.top .logo b{color:var(--red)}
+header.top a{color:#ddd;font-weight:600;text-decoration:none;font-size:14px}
+header.top nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:700;color:inherit}
+button:disabled{opacity:.4;cursor:default}
+.btn{background:var(--red);color:#fff}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+.btn.big{font-family:var(--display);font-size:24px;padding:12px 26px;text-transform:uppercase;letter-spacing:.04em}
+.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.35)}
+.ghost.on,.ghost[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff}
+.good{background:var(--good);color:#fff}.bad{background:var(--bad);color:#fff}
+main{padding:18px 22px 150px;max-width:1500px;margin:0 auto}
+.hidden{display:none!important}
+.card{background:#fff;color:var(--ink);border-radius:18px;padding:26px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.card h1{margin:0 0 6px;font-family:var(--display);font-size:42px;text-transform:uppercase}
+.card h1 b{color:var(--red)}
+.card p{color:#4A4A4A}
+.card h3{font-family:var(--display);font-size:20px;text-transform:uppercase;margin:18px 0 8px;letter-spacing:.03em}
+.card .ghost{color:#111;border-color:rgba(17,17,17,.25)}
+.card .ghost[aria-pressed="true"]{background:#111;color:#fff;border-color:#111}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:10px 0}
+.teams input{width:100%;padding:10px 12px;border:3px solid var(--c,#ddd);border-radius:10px;font-size:18px;font-weight:700;font-family:var(--body)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.how div{background:var(--cream);border-radius:14px;padding:14px 16px}
+.how h4{margin:0 0 6px;font-family:var(--display);font-size:18px;text-transform:uppercase}
+.how ul{margin:0;padding-left:18px;line-height:1.5}
+/* scorebar */
+.scorebar{position:fixed;left:0;right:0;bottom:0;background:rgba(17,17,17,.96);border-top:3px solid var(--red);display:flex;gap:8px;padding:8px 12px;overflow-x:auto;z-index:20}
+.team{flex:1 0 108px;border-radius:12px;padding:6px 8px;text-align:center;background:var(--panel2);border:3px solid transparent;position:relative}
+.team .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .sc{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums}
+.team.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,194,61,.3)}
+.team .adj{display:flex;gap:4px;justify-content:center;margin-top:2px}
+.team .adj button{padding:0 8px;font-size:14px;background:rgba(255,255,255,.12);border-radius:6px}
+/* big overlay text */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;text-align:center;padding:20px}
+.ov .lab{font-size:26px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
+.ov .nm{font-family:var(--display);font-weight:700;font-size:clamp(48px,9vw,120px);background:var(--red);color:#fff;border-radius:24px;padding:18px 48px;min-width:50vw;border:6px solid #fff;transition:transform .15s}
+.ov .nm.land{transform:scale(1.1);background:var(--gold);color:#111}
+.timer{font-family:var(--display);font-weight:700;font-size:44px;background:#000;border:3px solid var(--gold);color:var(--gold);border-radius:12px;padding:0 18px;min-width:120px;text-align:center;font-variant-numeric:tabular-nums}
+.timer.low{border-color:var(--bad);color:#FF8A99}
+.joinbox{display:flex;gap:26px;align-items:center;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.joinbox .code{font-family:var(--display);font-weight:700;font-size:clamp(70px,11vw,150px);letter-spacing:.12em;line-height:1}
+.joinbox .qr{background:#fff;border-radius:14px;padding:10px}
+.joinbox .qr svg{width:clamp(160px,18vw,260px);height:auto;display:block}
+.lobby{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0}
+.lobby span{border-radius:10px;padding:8px 16px;font-weight:700;font-size:20px;background:var(--panel2);border-left:8px solid var(--c,#888)}
+/* student device */
+.dev{max-width:720px;margin:0 auto}
+.dev .card{padding:20px}
+.dev input.field{font:600 22px var(--body);padding:12px;border:3px solid #ccc;border-radius:12px;width:100%;margin:6px 0}
+.dev .pill{display:inline-block;border-radius:999px;padding:4px 14px;font-weight:700;color:#fff}
+.err{color:var(--bad);font-weight:700;min-height:1.3em}

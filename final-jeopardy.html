@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Jeopardy | District 214 Finance &amp; Investing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/class-games.css">
+<style>
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.board .cat{background:var(--red);border-radius:10px;padding:12px 8px;text-align:center;font-family:var(--display);font-weight:700;font-size:clamp(15px,1.7vw,24px);text-transform:uppercase;line-height:1.1;display:flex;flex-direction:column;justify-content:center;min-height:86px}
+.board .cat small{display:block;font:600 12px var(--body);opacity:.85;letter-spacing:.08em}
+.board button.cell{background:#1F3A93;color:var(--gold);font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,56px);border-radius:10px;min-height:clamp(70px,11vh,120px);text-shadow:0 3px 0 rgba(0,0,0,.4);border:3px solid #10246A}
+.board button.cell small{display:block;font:700 12px var(--body);color:#C9D6FF;text-shadow:none;letter-spacing:.1em}
+.board button.cell.used{background:#0b1430;color:transparent;border-color:#0b1430;cursor:default}
+.board button.cell.used small{color:transparent}
+.pickbar{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.pickbar .who{font-family:var(--display);font-size:26px;font-weight:700}
+.clue{background:#1F3A93;border:4px solid #10246A;border-radius:18px;padding:clamp(18px,3vw,40px);min-height:48vh;display:flex;flex-direction:column;gap:14px}
+.clue .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#C9D6FF}
+.clue .meta .val{background:var(--gold);color:#111;border-radius:8px;padding:2px 12px;font-family:var(--display);font-size:22px;letter-spacing:.02em}
+.clue .q{font-family:var(--display);font-weight:600;font-size:clamp(26px,3.6vw,52px);line-height:1.15}
+.clue .story{font-size:clamp(20px,2.4vw,32px);line-height:1.3}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts div{background:rgba(255,255,255,.1);border-radius:10px;padding:10px 14px;font-size:clamp(18px,2vw,26px)}
+.opts div.right{background:var(--good)}
+.ans{background:#fff;color:#111;border-radius:14px;padding:16px 20px}
+.ans b{font-family:var(--display);font-size:clamp(26px,3vw,40px);display:block}
+.ans ol{margin:6px 0 0;padding-left:22px;font-family:Consolas,monospace;font-size:clamp(16px,1.6vw,22px)}
+.mark{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mark button{background:var(--panel2);border:3px solid var(--c);border-radius:12px;padding:10px;font-size:18px;text-align:left}
+.mark button .st{float:right;font-family:var(--display)}
+.mark button.r{background:var(--good);border-color:var(--good)}
+.mark button.w{background:var(--bad);border-color:var(--bad)}
+.dd{font-family:var(--display);font-weight:700;font-size:clamp(60px,10vw,140px);color:var(--gold);text-align:center;text-shadow:0 6px 0 #000;animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}70%{transform:scale(1.1)}100%{transform:none;opacity:1}}
+.wager{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.wager label{background:var(--panel2);border-left:8px solid var(--c);border-radius:10px;padding:8px 10px;font-weight:700}
+.wager input{width:100%;font:700 22px var(--display);padding:6px 8px;border-radius:8px;border:0;margin-top:4px}
+.podium{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:20px 0}
+.podium div{background:var(--panel2);border-top:8px solid var(--c);border-radius:14px;padding:14px 18px;text-align:center;min-width:170px}
+.podium .p1{min-height:220px;background:#3a2f0b}.podium .p2{min-height:180px}.podium .p3{min-height:150px}
+.podium b{display:block;font-family:var(--display);font-size:44px}
+</style>
+</head>
+<body>
+<header class="top"><img src="/logo-214.png" alt="District 214"><div class="logo">Final <b>Jeopardy</b></div><a href="/teacher">Teacher</a><a href="/#final">Final Exam Review</a>
+  <nav id="nav"></nav></header>
+<main id="app"></main>
+<div class="scorebar hidden" id="bar"></div>
+<script src="/vault-gen.js"></script>
+<script src="/final-bank.js"></script>
+<script src="/class-net.js"></script>
+<script>
+(() => {
+"use strict";
+const V = window.VAULT, B = window.FINAL_BANK, C = window.CLASS, esc = C.esc, app = document.getElementById("app"), bar = document.getElementById("bar"), nav = document.getElementById("nav");
+const VALUES = [200, 400, 600, 800, 1000];
+// unit -> vault, and which math problem types fit each money row (600 / 800 / 1000)
+const UMAP = { u1: "v1", u2: "v2", u4: "v3", u5: "v4", u7: "v5" };
+const TIERS = { v1: [["pe", "yld", "r72"], ["pctchg", "mcap", "real"], ["fv"]], v2: [["bp", "eps"], ["growth", "ipopx"], ["ipoval", "fiveyr"]], v3: [["coupon", "fair"], ["debtload", "cover", "cushion"], ["pricechg", "total", "curve"]],
+  v4: [["optcost", "callbe", "putbe"], ["futbuy", "futsell", "swap", "cds"], ["callprof", "putprof", "varpay"]], v5: [["pe7", "below"], ["mos", "stop", "hpr"], ["fear", "fee"]] };
+const FINAL_TYPES = ["fv", "fee", "callprof", "putprof", "varpay", "ipoval"];
+const KEY = "finalJeopardy.game";
+let G = null, TIMER = null;
+const save = () => C.store.set(KEY, G);
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildBoard(seed) {
+  const r = V.rng(seed), cols = B.units.map(u => {
+    const mc = shuffle(B.mc.filter(q => q.u === u.id), r), vt = UMAP[u.id];
+    const cells = VALUES.map((v, i) => {
+      if (i < 2) { const q = mc[i]; const opts = shuffle(q.o, r); return { kind: "mc", p: q.p, opts, ans: opts.indexOf(q.o[0]), right: q.o[0], x: q.x }; }
+      const q = V.make(pick(r, TIERS[vt][i - 2]), r); return { kind: "math", story: q.story, p: q.q.replace(/\s*\(Enter[^)]*\)/, ""), right: V.show(q), steps: q.steps, name: q.name };
+    });
+    return { name: u.short, unit: u.num, cells };
+  });
+  // two Daily Doubles in different columns, rows 400-1000
+  const c1 = Math.floor(r() * 5); let c2; do { c2 = Math.floor(r() * 5); } while (c2 === c1);
+  [c1, c2].forEach(c => { cols[c].cells[1 + Math.floor(r() * 4)].dd = true; });
+  const fq = V.make(pick(r, FINAL_TYPES), r);
+  return { cols, final: { story: fq.story, p: fq.q.replace(/\s*\(Enter[^)]*\)/, ""), right: V.show(fq), steps: fq.steps, name: fq.name } };
+}
+
+// ------------------------------------------------------------ SETUP
+function setup() {
+  bar.classList.add("hidden"); nav.innerHTML = "";
+  const saved = C.store.get(KEY);
+  let n = 8, pen = false, choices = true;
+  app.innerHTML = `<div class="card"><h1>Final <b>Jeopardy</b></h1>
+    <p>Final exam review for the whole class. One column per unit. The $200 and $400 clues are concepts; $600, $800 and $1,000 are math with fresh numbers every game. Every team answers every clue on a whiteboard, so nobody sits out. Two Daily Doubles are hidden on the board, and the game ends with a Final Jeopardy wager.</p>
+    ${saved && saved.phase !== "over" ? `<div class="row" style="margin:6px 0 14px"><button class="btn big" id="resume">Resume the game in progress</button><span style="color:#666">or start a new one below</span></div>` : ""}
+    <h3>How many teams?</h3><div class="seg" id="tn">${[2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `<button class="ghost" data-v="${k}" aria-pressed="${k === n}">${k}</button>`).join("")}</div>
+    <div class="teams" id="names"></div>
+    <h3>Wrong answers</h3><div class="seg" id="pn"><button class="ghost" data-v="0" aria-pressed="true">No penalty</button><button class="ghost" data-v="1" aria-pressed="false">Lose the clue's value</button></div>
+    <h3>Concept clues ($200 and $400)</h3><div class="seg" id="ch"><button class="ghost" data-v="1" aria-pressed="true">Show the A-D choices</button><button class="ghost" data-v="0" aria-pressed="false">No choices (harder)</button></div>
+    <div class="row" style="margin-top:18px"><button class="btn big" id="go">Build the board</button></div>
+    <div class="how"><div><h4>Each clue</h4><ul><li>The team in gold picks a square.</li><li>Every team writes an answer on its whiteboard.</li><li>Reveal, then tap each team that got it right.</li></ul></div>
+      <div><h4>Daily Double</h4><ul><li>Only the picking team plays.</li><li>They wager up to their score (or $1,000 if they have less).</li></ul></div>
+      <div><h4>Final Jeopardy</h4><ul><li>Teams secretly wager on a multi-step math problem.</li><li>Type each wager in, then reveal the clue.</li></ul></div></div></div>`;
+  const names = () => { const box = document.getElementById("names"), old = [...box.querySelectorAll("input")].map(i => i.value);
+    box.innerHTML = Array.from({ length: n }, (_, i) => `<input style="--c:${C.TEAM_COLORS[i]}" maxlength="18" value="${esc(old[i] || "Team " + C.TEAM_NAMES[i])}" aria-label="Team ${i + 1} name">`).join(""); };
+  names();
+  const seg = (id, fn) => document.getElementById(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; [...b.parentNode.children].forEach(x => x.setAttribute("aria-pressed", x === b)); fn(+b.dataset.v); };
+  seg("tn", v => { n = v; names(); }); seg("pn", v => pen = !!v); seg("ch", v => choices = !!v);
+  if (saved && saved.phase !== "over") document.getElementById("resume").onclick = () => { G = saved; render(); };
+  document.getElementById("go").onclick = () => {
+    const tn = [...document.querySelectorAll("#names input")].map((x, i) => x.value.trim() || "Team " + C.TEAM_NAMES[i]);
+    G = { teams: tn.map((name, i) => ({ name, c: C.TEAM_COLORS[i], s: 0 })), pen, choices, turn: 0, used: [], phase: "board", ...buildBoard(Math.floor(Math.random() * 1e9)) };
+    save(); render();
+  };
+}
+
+// ------------------------------------------------------------ SCOREBAR
+const money = n => (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString();
+function scores() {
+  bar.classList.remove("hidden");
+  bar.innerHTML = G.teams.map((t, i) => `<div class="team ${i === G.turn && G.phase === "board" ? "turn" : ""}" style="border-bottom:6px solid ${t.c}"><div class="nm">${esc(t.name)}</div><div class="sc">${money(t.s)}</div>
+    <div class="adj"><button data-i="${i}" data-d="-100" aria-label="Minus 100">−</button><button data-i="${i}" data-d="100" aria-label="Plus 100">+</button><button data-i="${i}" data-turn="1" title="Make it this team's pick">☛</button></div></div>`).join("");
+  bar.querySelectorAll("button[data-d]").forEach(b => b.onclick = () => { G.teams[+b.dataset.i].s += +b.dataset.d; save(); scores(); });
+  bar.querySelectorAll("button[data-turn]").forEach(b => b.onclick = () => { G.turn = +b.dataset.i; save(); render(); });
+}
+function render() {
+  clearInterval(TIMER);
+  nav.innerHTML = `<button class="ghost" id="fin">Go to Final Jeopardy</button><button class="ghost" id="new">New game</button>`;
+  document.getElementById("new").onclick = () => { if (confirmBtn("new")) { C.store.set(KEY, null); setup(); } };
+  document.getElementById("fin").onclick = () => { G.phase = "final-wager"; save(); render(); };
+  if (G.phase === "board") board(); else if (G.phase === "final-wager") finalWager(); else if (G.phase === "final") finalClue(); else podium();
+  scores();
+}
+function confirmBtn(id) { const b = document.getElementById(id); if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = "Tap again to confirm"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "New game"; } }, 3000); return false; }
+
+// ------------------------------------------------------------ BOARD
+function board() {
+  const left = G.cols.reduce((n, c, ci) => n + c.cells.filter((_, ri) => !G.used.includes(ci + "-" + ri)).length, 0);
+  app.innerHTML = `<div class="pickbar"><span class="who" style="color:${G.teams[G.turn].c === "#111111" ? "#fff" : G.teams[G.turn].c}">${esc(G.teams[G.turn].name)} picks</span><span style="color:var(--muted)">${left} clues left</span>
+    ${left ? "" : `<button class="btn big" id="tofinal">Final Jeopardy →</button>`}</div>
+    <div class="board">${G.cols.map(c => `<div class="cat"><small>Unit ${c.unit}</small>${esc(c.name)}</div>`).join("")}
+    ${VALUES.map((v, ri) => G.cols.map((c, ci) => { const used = G.used.includes(ci + "-" + ri), cell = c.cells[ri];
+      return `<button class="cell ${used ? "used" : ""}" data-c="${ci}" data-r="${ri}" ${used ? "disabled" : ""}>$${v}<small>${cell.kind === "math" ? "MATH" : "CONCEPT"}</small></button>`; }).join("")).join("")}</div>`;
+  app.querySelectorAll("button.cell:not(.used)").forEach(b => b.onclick = () => openCell(+b.dataset.c, +b.dataset.r));
+  const tf = document.getElementById("tofinal"); if (tf) tf.onclick = () => { G.phase = "final-wager"; save(); render(); };
+}
+function timerHTML() { return `<span class="timer" id="tm">--</span><button class="ghost" id="t30">30s</button><button class="ghost" id="t60">60s</button><button class="ghost" id="t90">90s</button>`; }
+function wireTimer() { ["30", "60", "90"].forEach(s => { const b = document.getElementById("t" + s); if (b) b.onclick = () => startTimer(+s); }); }
+function startTimer(sec) { clearInterval(TIMER); const end = performance.now() + sec * 1000, el = document.getElementById("tm"); let last = -1;
+  TIMER = setInterval(() => { const left = Math.max(0, Math.ceil((end - performance.now()) / 1000)); if (!el.isConnected) return clearInterval(TIMER); if (left !== last) { last = left; el.textContent = left; el.classList.toggle("low", left <= 5); if (left <= 3 && left > 0) C.tone(880, .06); if (left === 0) { C.tone(220, .5, "sawtooth"); clearInterval(TIMER); } } }, 100); }
+
+function clueBody(cell, revealed) {
+  const opts = cell.kind === "mc" && (G.choices || revealed) ? `<div class="opts">${cell.opts.map((o, i) => `<div class="${revealed && i === cell.ans ? "right" : ""}">${"ABCD"[i]}) ${esc(o)}</div>`).join("")}</div>` : "";
+  return `${cell.story ? `<div class="story">${esc(cell.story)}</div>` : ""}<div class="q">${esc(cell.p)}</div>${opts}
+    ${revealed ? `<div class="ans"><b>${esc(cell.kind === "mc" ? (G.choices ? "ABCD"[cell.ans] + ") " : "") + cell.right : cell.right)}</b>${cell.x ? esc(cell.x) : ""}${cell.steps ? `<ol>${cell.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}</div>` : ""}`;
+}
+function openCell(ci, ri) {
+  const cell = G.cols[ci].cells[ri], val = VALUES[ri], cat = G.cols[ci];
+  if (cell.dd) return dailyDouble(ci, ri);
+  let revealed = false; const marks = {};
+  const draw = () => {
+    app.innerHTML = `<div class="clue"><div class="meta"><span>Unit ${cat.unit}: ${esc(cat.name)}</span><span class="val">$${val}</span>${cell.kind === "math" ? `<span>${esc(cell.name)} · calculators out</span>` : ""}<span style="margin-left:auto" class="row">${revealed ? "" : timerHTML()}</span></div>
+      ${clueBody(cell, revealed)}
+      ${revealed ? `<div><div style="font-weight:700;margin-bottom:6px">Tap each team that got it right${G.pen ? " (tap twice for wrong)" : ""}:</div><div class="mark">${G.teams.map((t, i) => `<button data-i="${i}" class="${marks[i] === 1 ? "r" : marks[i] === -1 ? "w" : ""}" style="--c:${t.c}">${esc(t.name)}<span class="st">${marks[i] === 1 ? "✓" : marks[i] === -1 ? "✗" : ""}</span></button>`).join("")}</div>
+        <div class="row" style="margin-top:12px"><button class="ghost" id="allr">Everyone right</button><button class="btn big" id="award" style="margin-left:auto">Award and back to the board</button></div></div>`
+      : `<div class="row" style="margin-top:auto"><button class="btn big" id="rev">Reveal the answer</button><button class="ghost" id="back">Back (don't use it)</button></div>`}</div>`;
+    wireTimer();
+    if (!revealed) { document.getElementById("rev").onclick = () => { revealed = true; clearInterval(TIMER); C.tone(660, .15); draw(); }; document.getElementById("back").onclick = render; return; }
+    app.querySelectorAll(".mark button").forEach(b => b.onclick = () => { const i = +b.dataset.i, m = marks[i] || 0; marks[i] = m === 0 ? 1 : (m === 1 && G.pen) ? -1 : 0; draw(); });
+    document.getElementById("allr").onclick = () => { G.teams.forEach((_, i) => marks[i] = 1); draw(); };
+    document.getElementById("award").onclick = () => { G.teams.forEach((t, i) => { if (marks[i] === 1) t.s += val; else if (marks[i] === -1) t.s -= val; });
+      if (Object.values(marks).some(m => m === 1)) C.fanfare(); G.used.push(ci + "-" + ri); G.turn = (G.turn + 1) % G.teams.length; save(); render(); };
+  };
+  draw();
+}
+function dailyDouble(ci, ri) {
+  const cell = G.cols[ci].cells[ri], cat = G.cols[ci], t = G.teams[G.turn], max = Math.max(t.s, 1000);
+  C.fanfare();
+  app.innerHTML = `<div class="clue" style="align-items:center;justify-content:center"><div class="dd">DAILY DOUBLE!</div>
+    <div class="story" style="text-align:center">${esc(t.name)} plays this one alone. Category: Unit ${cat.unit}, ${esc(cat.name)}${cell.kind === "math" ? " (math)" : ""}.</div>
+    <div class="row" style="justify-content:center"><label style="font-weight:700;font-size:22px">Wager (up to ${money(max)}): <input id="wg" type="number" min="0" max="${max}" step="100" value="${Math.min(max, 1000)}" style="font:700 28px var(--display);width:7em;padding:6px;border-radius:8px;border:0"></label>
+    <button class="btn big" id="go">Show the clue</button></div></div>`;
+  document.getElementById("go").onclick = () => {
+    const w = Math.max(0, Math.min(max, Math.round(+document.getElementById("wg").value || 0)));
+    let revealed = false;
+    const draw = () => {
+      app.innerHTML = `<div class="clue"><div class="meta"><span>Daily Double · ${esc(t.name)}</span><span class="val">Wager ${money(w)}</span><span style="margin-left:auto" class="row">${revealed ? "" : timerHTML()}</span></div>${clueBody(cell, revealed)}
+        ${revealed ? `<div class="row"><button class="good big btn" id="ok" style="background:var(--good)">Right: +${money(w)}</button><button class="bad big btn" id="no" style="background:var(--bad)">Wrong: −${money(w)}</button></div>` : `<div class="row" style="margin-top:auto"><button class="btn big" id="rev">Reveal the answer</button></div>`}</div>`;
+      wireTimer();
+      if (!revealed) return document.getElementById("rev").onclick = () => { revealed = true; clearInterval(TIMER); draw(); };
+      const done = d => { t.s += d; G.used.push(ci + "-" + ri); G.turn = (G.turn + 1) % G.teams.length; save(); render(); };
+      document.getElementById("ok").onclick = () => { C.fanfare(); done(w); }; document.getElementById("no").onclick = () => done(-w);
+    };
+    draw();
+  };
+}
+
+// ------------------------------------------------------------ FINAL JEOPARDY
+function finalWager() {
+  G.wagers = G.wagers || {};
+  app.innerHTML = `<div class="clue"><div class="dd" style="font-size:clamp(48px,7vw,100px)">FINAL JEOPARDY</div>
+    <div class="story" style="text-align:center">Category: <b>Multi-step math</b> (${esc(G.final.name)}). Each team writes a secret wager on its whiteboard: anything from $0 up to its score. Teams at $0 or below can wager $0 only. Type the wagers in, then show the clue.</div>
+    <div class="wager">${G.teams.map((t, i) => `<label style="--c:${t.c}">${esc(t.name)} <small style="opacity:.7">(${money(t.s)})</small><input type="number" min="0" max="${Math.max(0, t.s)}" step="100" data-i="${i}" value="${G.wagers[i] ?? 0}"></label>`).join("")}</div>
+    <div class="row"><button class="btn big" id="go">Show the Final Jeopardy clue</button><button class="ghost" id="back">Back to the board</button></div></div>`;
+  document.getElementById("back").onclick = () => { G.phase = "board"; save(); render(); };
+  document.getElementById("go").onclick = () => { app.querySelectorAll(".wager input").forEach(x => { const i = +x.dataset.i; G.wagers[i] = Math.max(0, Math.min(Math.max(0, G.teams[i].s), Math.round(+x.value || 0))); }); G.phase = "final"; save(); render(); };
+}
+function finalClue() {
+  let revealed = false; const marks = {};
+  const draw = () => {
+    app.innerHTML = `<div class="clue"><div class="meta"><span>Final Jeopardy · ${esc(G.final.name)}</span><span style="margin-left:auto" class="row">${revealed ? "" : timerHTML()}</span></div>${clueBody({ ...G.final, kind: "math" }, revealed)}
+      ${revealed ? `<div><div style="font-weight:700;margin-bottom:6px">Tap each team that got it right. Everyone else loses their wager.</div><div class="mark">${G.teams.map((t, i) => `<button data-i="${i}" class="${marks[i] ? "r" : ""}" style="--c:${t.c}">${esc(t.name)} <small>(${money(G.wagers[i] || 0)})</small><span class="st">${marks[i] ? "✓" : ""}</span></button>`).join("")}</div>
+        <div class="row" style="margin-top:12px"><button class="btn big" id="end" style="margin-left:auto">Final standings</button></div></div>` : `<div class="row" style="margin-top:auto"><button class="btn big" id="rev">Reveal the answer</button></div>`}</div>`;
+    wireTimer(); if (!revealed) { startTimer(90); return document.getElementById("rev").onclick = () => { revealed = true; clearInterval(TIMER); draw(); }; }
+    app.querySelectorAll(".mark button").forEach(b => b.onclick = () => { marks[+b.dataset.i] = !marks[+b.dataset.i]; draw(); });
+    document.getElementById("end").onclick = () => { G.teams.forEach((t, i) => { t.s += marks[i] ? (G.wagers[i] || 0) : -(G.wagers[i] || 0); }); G.phase = "over"; save(); render(); };
+  };
+  draw();
+}
+function podium() {
+  nav.innerHTML = `<button class="ghost" id="new">New game</button>`; document.getElementById("new").onclick = () => { C.store.set(KEY, null); setup(); };
+  const rk = G.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.s - a.s); C.fanfare();
+  const top = [rk[1], rk[0], rk[2]].filter(Boolean);
+  app.innerHTML = `<div class="dd" style="font-size:clamp(48px,7vw,96px)">${esc(rk[0].name)} wins!</div>
+    <div class="podium">${top.map(t => { const place = rk.indexOf(t) + 1; return `<div class="p${place}" style="--c:${t.c}">${place === 1 ? "🏆" : place === 2 ? "🥈" : "🥉"}<b>${money(t.s)}</b>${esc(t.name)}</div>`; }).join("")}</div>
+    <div class="row" style="justify-content:center"><button class="btn big" id="again">Play again (new board, same teams)</button></div>`;
+  document.getElementById("again").onclick = () => { G = { ...G, teams: G.teams.map(t => ({ ...t, s: 0 })), turn: 0, used: [], phase: "board", wagers: {}, ...buildBoard(Math.floor(Math.random() * 1e9)) }; save(); render(); };
+}
+
+if (/[?&]test=1/.test(location.search)) window.__G = () => G;
+const s = C.store.get(KEY); setup();
+})();
+</script>
+</body>
+</html>
