@@ -7,6 +7,8 @@
     { href: "/vault", ch: "#", label: "The Vault: Math Heist", page: "vault" },
     { href: "/vault-heist", ch: "#", label: "Vault Heist (class)", page: "vault-heist" },
     { href: "/bid-answer", ch: "$", label: "Bid & Answer (class)", page: "bid-answer" },
+    { href: "/duel-math", ch: "#", label: "Math Duel (class)", page: "duel-math" },
+    { href: "/duel-concept", ch: "★", label: "Concept Duel (class)", page: "duel-concept" },
     { group: "Current Events" },
     { href: "/ipo-live", ch: "★", label: "IPO Live: Anthropic & Nvidia", page: "ipo-live" },
     { group: "Unit 7: Investment Theory" },
