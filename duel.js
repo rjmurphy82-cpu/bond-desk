@@ -4,7 +4,7 @@
    their name. Round 1 pairs are random; after that winners play winners and
    losers play losers (Swiss pairing, no rematches when it can be avoided).
    Both students in a duel get the SAME questions in the SAME order.
-     Math Duel:    type the number (fresh numbers every duel, the Vault's 38 problem types, Units 1, 2, 4, 5, 7).
+     Math Duel:    type the number (fresh numbers every duel, the Vault's 37 problem types, Units 1, 2, 4, 5, 7).
      Concept Duel: pick the answer (no calculations).
    Scoring: +1 right, −1 wrong. A miss shows the right answer and how to get
    it, and the iPad stays on that screen until the reading time is up (then

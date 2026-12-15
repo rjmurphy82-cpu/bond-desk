@@ -61,7 +61,7 @@ const VALUES = [200, 400, 600, 800, 1000];
 // unit -> vault, and which math problem types fit each money row (600 / 800 / 1000)
 const UMAP = { u1: "v1", u2: "v2", u4: "v3", u5: "v4", u7: "v5" };
 const TIERS = { v1: [["pe", "yld", "r72"], ["pctchg", "mcap", "real"], ["fv"]], v2: [["bp", "eps"], ["growth", "ipopx"], ["ipoval", "fiveyr"]], v3: [["coupon", "fair"], ["debtload", "cover", "cushion"], ["pricechg", "total", "curve"]],
-  v4: [["optcost", "callbe", "putbe"], ["futbuy", "futsell", "swap", "cds"], ["callprof", "putprof", "varpay"]], v5: [["pe7", "below"], ["mos", "stop", "hpr"], ["fear", "fee"]] };
+  v4: [["optcost", "callbe", "putbe"], ["futbuy", "futsell", "swap", "cds"], ["callprof", "putprof", "varpay"]], v5: [["pe7", "below"], ["mos", "stop"], ["fear", "fee"]] };
 const FINAL_TYPES = ["fv", "fee", "callprof", "putprof", "varpay", "ipoval"];
 const KEY = "finalJeopardy.game";
 let G = null, TIMER = null;
