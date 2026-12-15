@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Test Sim | District 214 Finance &amp; Investing</title>
+<meta name="description" content="Practice tests for District 214 Finance &amp; Investing Units 1, 2, 4, 5 and 7: the same kinds of questions as the real tests, with new numbers every time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+/* Test Sim: practice test (solo), class test (live), unit switches (teacher) */
+.wrap{max-width:1040px;padding-bottom:90px}
+.panel{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:14px}
+.panel h2{font-family:var(--display);font-weight:600;font-size:28px;margin:0 0 6px}
+.panel h3{font-family:var(--display);font-weight:600;font-size:19px;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 8px}
+.panel p{margin:0 0 10px;color:var(--muted)}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:6px}
+.door{text-align:left;background:var(--paper);border:2px solid var(--line);border-top:5px solid var(--red);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;cursor:pointer;color:inherit;font:inherit}
+.door:hover{border-color:var(--ink);border-top-color:var(--red)}
+.door b{font-family:var(--display);font-weight:600;font-size:26px}
+.door span{color:var(--muted);font-size:16px}
+.door .tag{align-self:flex-start;background:var(--red);color:#fff;border-radius:5px;padding:1px 9px;font-size:13px;font-weight:700;letter-spacing:.04em}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.seg button{background:var(--gray);border:2px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:700;text-align:left;color:var(--ink);font-family:var(--body);font-size:16px}
+.seg button small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:#fff}
+.seg button[aria-pressed="true"] small{color:#ddd}
+.seg button:disabled{opacity:.5;cursor:not-allowed;text-decoration:line-through}
+.field{font:600 20px var(--body);padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:min(100%,360px);background:var(--paper);color:var(--ink);margin:4px 0 12px}
+.field.code{letter-spacing:.3em;text-align:center;font-family:var(--display);font-size:34px;width:200px}
+.btn{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:10px;padding:9px 20px;font-family:var(--display);font-weight:600;font-size:19px;cursor:pointer}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn.small{font-size:15px;padding:5px 12px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.err{color:var(--bad);font-weight:700;min-height:1.4em;margin:4px 0}
+.note{font-size:15px;color:var(--muted)}
+/* switches */
+.sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0 12px}
+.sw label{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gray);border:2px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+.sw input{appearance:none;width:52px;height:30px;border-radius:999px;background:#9a9a9a;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--good)}.sw input:checked::after{left:25px}
+.sw .st{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.off-tag{display:inline-block;margin-left:6px;font-size:11px;background:#666;color:#fff;border-radius:4px;padding:0 6px;vertical-align:middle;text-decoration:none}
+/* test screen */
+.tbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:2px solid var(--line)}
+.tbar .who{font-weight:700}
+.clock{font-family:var(--display);font-size:24px;font-weight:600;background:var(--black);color:#fff;border-radius:8px;padding:2px 12px;font-variant-numeric:tabular-nums}
+.clock.low{background:var(--red)}
+.nav{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.nav button{width:34px;height:34px;border-radius:7px;border:2px solid var(--line);background:var(--paper);font-weight:700;font-size:13px;cursor:pointer;color:var(--ink);padding:0;position:relative}
+.nav button.done{background:var(--black);border-color:var(--black);color:#fff}
+.nav button.cur{outline:3px solid var(--red);outline-offset:1px}
+.nav button.flag::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#E6A100;border:2px solid var(--paper)}
+.nav .ul{width:100%;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.qcard{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:18px 20px}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.qtext{font-size:21px;font-weight:600;margin:8px 0 12px;line-height:1.35}
+.setup{background:var(--gray);border-left:5px solid var(--red);border-radius:6px;padding:10px 12px;margin:8px 0 4px;font-size:16px}
+.ts-t{border-collapse:collapse;margin:6px 0;font-size:14px;width:100%;display:block;overflow-x:auto}
+.ts-t th{background:var(--black);color:#fff;padding:4px 8px;font-weight:700;white-space:nowrap}
+.ts-t td{border:1px solid var(--line);padding:4px 8px;text-align:center;white-space:nowrap;background:var(--paper)}
+.ts-quote{font-family:Consolas,monospace;font-size:15px;line-height:1.6}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:11px 14px;font:600 18px var(--body);color:var(--ink);cursor:pointer}
+.opt:hover{border-color:var(--ink)}
+.opt .L{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:15px}
+.opt[aria-pressed="true"]{border-color:var(--black);background:var(--black);color:#fff}
+.opt[aria-pressed="true"] .L{background:#fff;color:var(--black);border-color:#fff}
+.qfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* results */
+.big{font-family:var(--display);font-size:64px;font-weight:700;line-height:1;margin:6px 0}
+.ubars{display:grid;gap:8px;margin:10px 0}
+.ubar{display:grid;grid-template-columns:minmax(150px,240px) 1fr 90px;gap:10px;align-items:center;font-weight:700}
+.ubar .tr{height:18px;background:var(--gray);border-radius:999px;overflow:hidden}
+.ubar .fl{height:100%;background:var(--good);border-radius:999px}
+.ubar .fl.mid{background:#E6A100}.ubar .fl.lo{background:var(--red)}
+.rv{border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;background:var(--paper)}
+.rv.no{border-left:6px solid var(--red)}.rv.ok{border-left:6px solid var(--good)}
+.rv .q{font-weight:600;margin:4px 0 6px}
+.rv .a{font-size:16px}.rv .a b{color:var(--good)}.rv .a .mine{color:var(--bad);font-weight:700}
+.rv .why{font-size:15px;color:var(--muted);margin-top:4px}
+/* host */
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:18px;align-items:center}
+.joincode{font-family:var(--display);font-size:84px;font-weight:700;letter-spacing:.12em;line-height:1}
+.qr svg{width:200px;height:200px;border-radius:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{background:var(--gray);border-radius:999px;padding:3px 12px;font-weight:700}
+table.prog{width:100%;border-collapse:collapse;font-size:16px}
+table.prog th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:4px 6px}
+table.prog td{border-top:1px solid var(--line);padding:6px}
+.pbar{height:12px;background:var(--gray);border-radius:999px;overflow:hidden;min-width:120px}
+.pbar i{display:block;height:100%;background:var(--black)}
+.tag2{font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;background:var(--goodsoft);color:var(--good)}
+.stat{display:inline-block;background:var(--gray);border-radius:10px;padding:8px 14px;margin:0 8px 8px 0}
+.stat b{display:block;font-family:var(--display);font-size:30px}
+@media (max-width:700px){.lobby{grid-template-columns:1fr}.qtext{font-size:19px}.ubar{grid-template-columns:1fr 70px}.ubar .tr{grid-column:1/-1;order:3}}
+@media print{.side,.mtop,.tbar .btn,.noprint{display:none!important}.shell{display:block}}
+</style>
+</head>
+<body data-page="test-sim">
+<div class="shell">
+  <main class="main"><div class="inner"><div class="wrap">
+    <div class="crumb"><a href="/#final">Final Exam Review</a> / Test Sim</div>
+    <div id="view"></div>
+  </div></div></main>
+</div>
+<script src="/test-sim-bank.js"></script>
+<script>
+(() => {
+"use strict";
+const T = window.TS, view = document.getElementById("view");
+const ROLE = location.pathname.indexOf("/teacher/") === 0 ? "teacher" : "student";
+const MOCK = /[?&]mock=1/.test(location.search);
+const UN = Object.fromEntries(T.UNITS.map(u => [u.id, u]));
+const L = "ABCDE";
+const $ = s => view.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const SEC_PER_Q = 75; // timed practice: 1 min 15 s per question, like a 30-question test in about 38 minutes
+const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const pctOf = (a, b) => b ? Math.round(a / b * 100) : 0;
+const grade = p => p >= 90 ? "A" : p >= 80 ? "B" : p >= 70 ? "C" : p >= 60 ? "D" : "F";
+let TICK = null; const stopTick = () => { clearInterval(TICK); TICK = null; };
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+
+/* ---------------- unit switches (teacher sets, students read) ---------------- */
+let SWITCH = null;
+async function loadSwitches() {
+  if (MOCK) { SWITCH = Object.assign({ u1: true, u2: true, u4: true, u5: true, u7: true }, store.get("tsMockUnits") || {}); return SWITCH; }
+  try { const r = await fetch("/api/testsim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "get" }) }); const j = await r.json(); SWITCH = j.units; SWITCH._needsCode = j.needsCode; }
+  catch (e) { SWITCH = { u1: true, u2: true, u4: true, u5: true, u7: true }; }
+  return SWITCH;
+}
+async function saveSwitches(units, code) {
+  if (MOCK) { store.set("tsMockUnits", units); return { ok: true, units }; }
+  const r = await fetch("/api/testsim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "set", units, code }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+const onUnits = () => T.UNITS.map(u => u.id).filter(id => SWITCH[id] !== false);
+
+/* ---------------- shared test engine ---------------- */
+// TEST = { qs, ans:{}, flags:{}, i, name, endsAt|null, mode:"solo"|"live", onAnswer?, onSubmit }
+let TEST = null;
+function testScreen() {
+  const t = TEST, q = t.qs[t.i];
+  const unitList = [...new Set(t.qs.map(x => x.u))];
+  let nav = "";
+  unitList.forEach(u => { nav += `<div class="ul">${esc(UN[u].short)}</div>`; t.qs.forEach((x, k) => { if (x.u === u) nav += `<button data-k="${k}" class="${t.ans[k] != null ? "done" : ""}${k === t.i ? " cur" : ""}${t.flags[k] ? " flag" : ""}" aria-label="Question ${k + 1}">${k + 1}</button>`; }); });
+  const answered = Object.keys(t.ans).length;
+  view.innerHTML = `<div class="tbar"><span class="who">${esc(t.name)} · ${answered} of ${t.qs.length} answered</span>
+      <span class="row">${t.endsAt ? `<span class="clock" id="clk">${fmtT((t.endsAt - Date.now()) / 1000)}</span>` : `<span class="note">No clock</span>`}<button class="btn main small" id="turnin">Turn in test</button></span></div>
+    <details class="noprint" ${t.qs.length <= 40 ? "open" : ""}><summary class="note" style="cursor:pointer;margin-top:8px">Question map (black = answered, dot = flagged)</summary><div class="nav" id="nav">${nav}</div></details>
+    <div class="qcard"><div class="qhead"><span>Question ${t.i + 1} of ${t.qs.length}</span><span>${esc(UN[q.u].short)} · ${esc(q.sec)}</span></div>
+      ${q.setup ? `<div class="setup">${q.setup}</div>` : ""}
+      <div class="qtext">${esc(q.p)}</div>
+      <div class="opts">${q.o.map((o, j) => `<button class="opt" data-j="${j}" aria-pressed="${t.ans[t.i] === j}"><span class="L">${L[j]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+      ${q.u === "u5" ? `<p class="note" style="margin-top:8px">Unit 5 tip: work the math out before you look at the choices. E) None of the above is sometimes right.</p>` : ""}
+      <div class="qfoot"><button class="btn" id="prev" ${t.i ? "" : "disabled"}>← Back</button><button class="btn small" id="flag">${t.flags[t.i] ? "Unflag" : "Flag for later"}</button><button class="btn main" id="next">${t.i < t.qs.length - 1 ? "Next →" : "Review and turn in"}</button></div></div>`;
+  view.querySelectorAll(".opt").forEach(b => b.onclick = () => { t.ans[t.i] = +b.dataset.j; t.onAnswer && t.onAnswer(t.i, +b.dataset.j); t.save && t.save(); testScreen(); });
+  $("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; t.i = +b.dataset.k; testScreen(); };
+  $("#prev").onclick = () => { t.i--; testScreen(); };
+  $("#next").onclick = () => { if (t.i < t.qs.length - 1) { t.i++; testScreen(); } else confirmTurnIn(); };
+  $("#flag").onclick = () => { t.flags[t.i] = !t.flags[t.i]; t.save && t.save(); testScreen(); };
+  $("#turnin").onclick = confirmTurnIn;
+  window.scrollTo(0, 0);
+}
+function confirmTurnIn() {
+  const t = TEST, blank = t.qs.map((_, k) => k).filter(k => t.ans[k] == null), fl = t.qs.map((_, k) => k).filter(k => t.flags[k]);
+  view.innerHTML = `<div class="panel"><h2>Ready to turn it in?</h2>
+    <p>You answered ${t.qs.length - blank.length} of ${t.qs.length} questions.${blank.length ? ` <b style="color:var(--bad)">Blank: ${blank.map(k => k + 1).join(", ")}.</b> A blank counts as wrong.` : ""}${fl.length ? ` Flagged: ${fl.map(k => k + 1).join(", ")}.` : ""}</p>
+    <div class="row"><button class="btn" id="back">Go back</button><button class="btn main" id="go">Turn in</button></div></div>`;
+  $("#back").onclick = () => { if (blank.length) t.i = blank[0]; testScreen(); };
+  $("#go").onclick = () => t.onSubmit();
+}
+function scoreTest(qs, ans) {
+  const by = {}; let right = 0;
+  qs.forEach((q, k) => { by[q.u] = by[q.u] || { r: 0, n: 0 }; by[q.u].n++; if (ans[k] === q.a) { by[q.u].r++; right++; } });
+  return { right, n: qs.length, by };
+}
+function unitBars(by) {
+  return `<div class="ubars">${Object.entries(by).map(([u, s]) => { const p = pctOf(s.r, s.n); return `<div class="ubar"><span>${esc(UN[u].short)}</span><div class="tr"><div class="fl ${p >= 80 ? "" : p >= 60 ? "mid" : "lo"}" style="width:${p}%"></div></div><span>${s.r}/${s.n} · ${p}%</span></div>`; }).join("")}</div>`;
+}
+function reviewList(qs, ans, onlyMiss) {
+  return qs.map((q, k) => { const ok = ans[k] === q.a; if (onlyMiss && ok) return "";
+    return `<div class="rv ${ok ? "ok" : "no"}"><div class="note">${k + 1}. ${esc(UN[q.u].short)} · ${esc(q.sec)}</div>${q.setup ? `<div class="setup">${q.setup}</div>` : ""}<div class="q">${esc(q.p)}</div>
+      <div class="a">Right answer: <b>${L[q.a]}. ${esc(q.o[q.a])}</b>${q.a === 4 ? ` (the value is ${esc(q.right)})` : ""}${ok ? "" : `<br>Your answer: <span class="mine">${ans[k] == null ? "blank" : L[ans[k]] + ". " + esc(q.o[ans[k]])}</span>`}</div>
+      ${q.x ? `<div class="why">Why: ${esc(q.x)}</div>` : ""}</div>`; }).join("");
+}
+function resultsScreen(r, opts) {
+  const s = scoreTest(r.qs, r.ans), p = pctOf(s.right, s.n);
+  view.innerHTML = `<div class="panel"><p class="note" style="margin:0">${esc(r.name)} · ${esc(opts.label || "Practice test")}</p><div class="big">${p}% <span style="font-size:32px;color:var(--muted)">${grade(p)}</span></div>
+    <p><b>${s.right} of ${s.n}</b> correct.${r.used ? ` Time used: ${fmtT(r.used)}.` : ""}</p>${unitBars(s.by)}
+    <div class="row noprint">${opts.buttons || ""}<button class="btn small" id="pr">Print</button></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Review</h2><div class="seg noprint" id="flt" style="margin:0"><button data-v="1" aria-pressed="true">Only my misses</button><button data-v="0">Every question</button></div></div>
+    <div id="rvl">${reviewList(r.qs, r.ans, true) || `<p>Perfect! Nothing to review.</p>`}</div></div>`;
+  $("#flt").onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$("#flt").children].forEach(x => x.setAttribute("aria-pressed", x === b)); $("#rvl").innerHTML = reviewList(r.qs, r.ans, b.dataset.v === "1") || `<p>Perfect! Nothing to review.</p>`; };
+  $("#pr").onclick = () => window.print();
+  opts.wire && opts.wire();
+}
+
+/* ---------------- student: home ---------------- */
+async function home() {
+  stopTick();
+  await loadSwitches();
+  const saved = store.get("tsSolo");
+  view.innerHTML = `<h1>Test Sim</h1>
+    <p class="lede">Practice tests for Units 1, 2, 4, 5 and 7. The same kinds of questions as the real tests, with new numbers and wording every time, so you can take it again and again. No answers show until you turn it in, just like the real thing.</p>
+    <div class="doors"><button class="door" id="solo"><span class="tag">On your own</span><b>Practice test</b><span>Pick your units, timed or no clock. Score by unit and a full review at the end.</span></button>
+    <button class="door" id="join"><span class="tag">Class</span><b>Class test</b><span>Your teacher gives you a code. Everyone takes the same test on their own iPad.</span></button></div>
+    ${saved && saved.qs ? `<div class="panel"><h2>Unfinished practice test</h2><p>${esc(saved.name)}: ${Object.keys(saved.ans).length} of ${saved.qs.length} answered.</p><div class="row"><button class="btn main" id="resume">Keep going</button><button class="btn" id="drop">Throw it out</button></div></div>` : ""}`;
+  $("#solo").onclick = soloSetup; $("#join").onclick = joinForm;
+  if ($("#resume")) { $("#resume").onclick = () => startSolo(saved, true); $("#drop").onclick = () => { store.del("tsSolo"); home(); }; }
+}
+function soloSetup() {
+  const on = onUnits();
+  const units = new Set(on); let per = 10, timed = 1;
+  view.innerHTML = `<h1>Practice test</h1><div class="panel">
+    <h3>Your name</h3><input class="field" id="nm" maxlength="30" placeholder="First name, last initial" value="${esc(store.get("tsName") || "")}">
+    <h3>Units</h3><p>Tap a unit to turn it on or off.${on.length < T.UNITS.length ? " Units your teacher turned off are crossed out." : ""}</p>
+    <div class="seg" id="un">${T.UNITS.map(u => `<button data-k="${u.id}" aria-pressed="${on.includes(u.id)}" ${on.includes(u.id) ? "" : "disabled"}>${esc(u.short)}${on.includes(u.id) ? "" : `<span class="off-tag">Off</span>`}</button>`).join("")}</div>
+    <h3>Length</h3><div class="seg" id="ln"><button data-v="10" aria-pressed="true">Quick<small>10 per unit</small></button><button data-v="20">Medium<small>20 per unit</small></button><button data-v="99">Full length<small>every kind of question, 24 to 33 per unit</small></button></div>
+    <h3>Clock</h3><div class="seg" id="tm"><button data-v="1" aria-pressed="true">Timed<small>1 min 15 sec per question, like the real test</small></button><button data-v="0">No clock<small>take your time</small></button></div>
+    <div class="err" id="er"></div><div class="row"><button class="btn" id="bk">← Back</button><button class="btn main" id="go">Start the test</button></div></div>`;
+  if (!on.length) $("#er").textContent = "Your teacher hasn't turned on any units yet.";
+  $("#un").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; const k = b.dataset.k; units.has(k) ? units.delete(k) : units.add(k); b.setAttribute("aria-pressed", units.has(k)); };
+  const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$(id).children].forEach(x => x.setAttribute("aria-pressed", x === b)); f(+b.dataset.v); };
+  seg("#ln", v => per = v); seg("#tm", v => timed = v);
+  $("#bk").onclick = home;
+  $("#go").onclick = () => {
+    const name = $("#nm").value.trim(), us = T.UNITS.map(u => u.id).filter(id => units.has(id) && on.includes(id));
+    if (!name) return ($("#er").textContent = "Type your name first.");
+    if (!us.length) return ($("#er").textContent = "Turn on at least one unit.");
+    store.set("tsName", name);
+    const seed = Math.floor(Math.random() * 1e9), qs = T.buildTest(us, per, seed);
+    startSolo({ name, units: us, per, timed, seed, qs, ans: {}, flags: {}, i: 0, started: Date.now(), endsAt: timed ? Date.now() + qs.length * SEC_PER_Q * 1000 : null }, false);
+  };
+}
+function startSolo(s, resumed) {
+  if (resumed && s.endsAt && s.pausedLeft) s.endsAt = Date.now() + s.pausedLeft;
+  TEST = Object.assign(s, { mode: "solo",
+    save: () => store.set("tsSolo", Object.assign({}, TEST, { pausedLeft: TEST.endsAt ? TEST.endsAt - Date.now() : null, save: undefined, onSubmit: undefined })),
+    onSubmit: () => finishSolo() });
+  TEST.save();
+  testScreen(); startClock();
+}
+function startClock() {
+  stopTick(); if (!TEST || !TEST.endsAt) return;
+  TICK = setInterval(() => { const left = (TEST.endsAt - Date.now()) / 1000, c = document.getElementById("clk");
+    if (c) { c.textContent = fmtT(left); c.classList.toggle("low", left < 120); }
+    if (left <= 0) { stopTick(); TEST.onSubmit(true); } }, 500);
+}
+function finishSolo() {
+  stopTick();
+  const t = TEST, used = Math.round((Date.now() - t.started) / 1000);
+  store.del("tsSolo");
+  const r = { name: t.name, qs: t.qs, ans: t.ans, used }, s = scoreTest(t.qs, t.ans);
+  const hist = store.get("tsHistory") || []; hist.unshift({ at: Date.now(), units: t.units, right: s.right, n: s.n }); store.set("tsHistory", hist.slice(0, 20));
+  const weak = Object.entries(s.by).filter(([, v]) => pctOf(v.r, v.n) < 80).map(([u]) => u);
+  resultsScreen(r, { label: "Practice test", buttons: `<button class="btn main" id="again">Retake with new numbers</button>${weak.length && weak.length < Object.keys(s.by).length ? `<button class="btn" id="weak">Retake just my weak units</button>` : ""}<button class="btn" id="new">New settings</button>`,
+    wire: () => {
+      const re = us => { const seed = Math.floor(Math.random() * 1e9), qs = T.buildTest(us, t.per, seed); startSolo({ name: t.name, units: us, per: t.per, timed: t.timed, seed, qs, ans: {}, flags: {}, i: 0, started: Date.now(), endsAt: t.timed ? Date.now() + qs.length * SEC_PER_Q * 1000 : null }, false); };
+      $("#again").onclick = () => re(t.units); if ($("#weak")) $("#weak").onclick = () => re(weak); $("#new").onclick = soloSetup; } });
+}
+
+/* ---------------- network for class tests (same /api/live store as the other class games) ---------------- */
+function mockNet() {
+  const KEY = "testSimMock", bc = ("BroadcastChannel" in window) ? new BroadcastChannel(KEY) : null, subs = [];
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
+  const write = t => { localStorage.setItem(KEY, JSON.stringify(t)); fire(); if (bc) bc.postMessage(1); };
+  const at = (t, p) => p.split("/").filter(Boolean).reduce((o, k) => o == null ? undefined : o[k], t);
+  const put = (t, p, v) => { const ks = p.split("/").filter(Boolean); let o = t; ks.slice(0, -1).forEach(k => { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; }); if (v === null) delete o[ks[ks.length - 1]]; else o[ks[ks.length - 1]] = v; };
+  const fire = () => { const t = read(); subs.forEach(s => { const v = JSON.stringify(at(t, s.p) ?? null); if (v !== s.last) { s.last = v; s.cb(JSON.parse(v)); } }); };
+  if (bc) bc.onmessage = fire; window.addEventListener("storage", e => { if (e.key === KEY) fire(); });
+  return { get: async p => at(read(), p) ?? null, set: async (p, v) => { const t = read(); put(t, p, v); write(t); },
+    update: async (p, o) => { const t = read(); Object.entries(o).forEach(([k, v]) => put(t, p + "/" + k, v)); write(t); },
+    remove: async p => { const t = read(); put(t, p, null); write(t); },
+    on: (p, cb) => { const s = { p, cb, last: undefined }; subs.push(s); setTimeout(fire, 0); return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); }; } };
+}
+async function vercelNet() {
+  const call = async (op, path, v) => { const r = await fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op, path, v }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+  try { const p = await call("ping"); if (!p.ok) return null; } catch (e) { return null; }
+  return { get: async p => (await call("get", p)).v ?? null, set: (p, v) => call("set", p, v), update: (p, o) => call("update", p, o), remove: p => call("remove", p),
+    on: (p, cb, ms = 1500) => { let last, stop = false, t; const tick = async () => { if (stop) return;
+      if (!document.hidden) { try { const v = (await call("get", p)).v ?? null, s = JSON.stringify(v); if (s !== last) { last = s; cb(v); } } catch (e) {} }
+      if (!stop) t = setTimeout(tick, ms); }; tick(); return () => { stop = true; clearTimeout(t); }; } };
+}
+let NET = null;
+async function net() { if (NET) return NET; NET = MOCK ? mockNet() : await vercelNet(); return NET; }
+const GAME = "test-sim";
+function buildFromMeta(m) { return T.buildTest(m.units, m.per, m.seed); }
+
+/* ---------------- student: class test ---------------- */
+let ME = null;
+const SKEY = "tsLive";
+async function joinForm() {
+  stopTick();
+  const N = await net(); if (!N) { view.innerHTML = `<div class="panel"><h2>Class tests aren't set up yet</h2><p>Ask your teacher.</p><button class="btn" id="bk">← Back</button></div>`; $("#bk").onclick = home; return; }
+  const sess = store.get(SKEY), qc = (location.search.match(/[?&]code=(\d{4})/) || [])[1] || "";
+  view.innerHTML = `<h1>Class test</h1><div class="panel"><h2>Join</h2><p>Type the 4-digit code on the board and your name (first name, last initial).</p>
+    <input class="field code" id="cd" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(qc || (sess && sess.code) || "")}"><br>
+    <input class="field" id="nm" maxlength="30" placeholder="Your name" value="${esc((sess && sess.name) || store.get("tsName") || "")}">
+    <div class="err" id="er"></div><div class="row"><button class="btn" id="bk">← Back</button><button class="btn main" id="go">Join</button></div></div>`;
+  $("#bk").onclick = home;
+  $("#go").onclick = async () => {
+    const code = $("#cd").value.trim(), name = $("#nm").value.trim();
+    if (!/^\d{4}$/.test(code)) return ($("#er").textContent = "The code is 4 digits.");
+    if (!name) return ($("#er").textContent = "Type your name.");
+    $("#go").disabled = true;
+    try {
+      const g = await N.get("games/" + code);
+      if (!g || g.game !== GAME) { $("#er").textContent = "No class test with that code. Check the board."; $("#go").disabled = false; return; }
+      let pid = sess && sess.code === code && sess.name === name ? sess.pid : null;
+      if (!pid) { pid = "p" + Math.random().toString(36).slice(2, 9); await N.set(`games/${code}/players/${pid}`, { name, a: {}, n: 0, done: false, joined: Date.now() }); }
+      store.set(SKEY, { code, name, pid }); store.set("tsName", name);
+      enterLive(N, code, name, pid, g);
+    } catch (e) { $("#er").textContent = "Couldn't join. Try again."; $("#go").disabled = false; }
+  };
+}
+async function enterLive(N, code, name, pid, g) {
+  const mine = (await N.get(`games/${code}/players/${pid}`)) || { a: {} };
+  ME = { N, code, name, pid, meta: g, st: g.state || { phase: "lobby" }, done: !!mine.done, ans: Object.fromEntries(Object.entries(mine.a || {}).map(([k, v]) => [+k, v])) };
+  ME.off = N.on(`games/${code}/state`, st => { if (!st) return liveGone(); ME.st = st; liveRender(); });
+}
+function liveGone() { stopTick(); if (ME && ME.off) ME.off(); ME = null; store.del(SKEY); view.innerHTML = `<div class="panel"><h2>This class test has closed</h2><button class="btn main" id="bk">OK</button></div>`; $("#bk").onclick = home; }
+let SAVE_T = null;
+function liveRender() {
+  const M = ME, st = M.st;
+  if (st.phase === "lobby") { stopTick(); TEST = null; view.innerHTML = `<div class="panel"><h2>You're in, ${esc(M.name)}!</h2><p>Code ${esc(M.code)}. Wait for your teacher to start the test.</p><p class="note">Units: ${M.meta.units.map(u => esc(UN[u].short)).join(", ")}</p></div>`; return; }
+  if (st.phase === "test" && !M.done) {
+    if (!TEST || TEST.mode !== "live") {
+      const qs = buildFromMeta(M.meta);
+      TEST = { mode: "live", name: M.name, qs, ans: M.ans, flags: {}, i: 0, endsAt: st.endsAt || null,
+        onAnswer: () => { clearTimeout(SAVE_T); SAVE_T = setTimeout(pushAnswers, 400); },
+        onSubmit: () => turnInLive() };
+      testScreen(); startClock();
+    } else if (TEST.endsAt !== (st.endsAt || null)) { TEST.endsAt = st.endsAt || null; startClock(); }
+    return;
+  }
+  if (st.phase === "test" && M.done) { stopTick(); view.innerHTML = `<div class="panel"><h2>Turned in. Nice work.</h2><p>Your score and the answers show up when your teacher ends the test. Keep your eyes on your own screen until then.</p></div>`; return; }
+  if (st.phase === "ended") {
+    stopTick();
+    if (!M.done && TEST) { turnInLive(true); return; }
+    const qs = TEST ? TEST.qs : buildFromMeta(M.meta);
+    resultsScreen({ name: M.name, qs, ans: M.ans }, { label: "Class test " + M.code, buttons: `<button class="btn" id="hm">Done</button>`, wire: () => $("#hm").onclick = () => { if (M.off) M.off(); ME = null; store.del(SKEY); home(); } });
+  }
+}
+async function pushAnswers() {
+  const M = ME; if (!M || !TEST) return;
+  const s = scoreTest(TEST.qs, TEST.ans);
+  try { await M.N.update(`games/${M.code}/players/${M.pid}`, { a: TEST.ans, n: Object.keys(TEST.ans).length }); } catch (e) {}
+  return s;
+}
+async function turnInLive(forced) {
+  const M = ME; if (!M) return; stopTick();
+  M.ans = TEST.ans;
+  const s = scoreTest(TEST.qs, TEST.ans), by = {}; Object.entries(s.by).forEach(([u, v]) => (by[u] = [v.r, v.n]));
+  try { await M.N.update(`games/${M.code}/players/${M.pid}`, { a: TEST.ans, n: Object.keys(TEST.ans).length, done: true, right: s.right, of: s.n, by, at: Date.now() }); } catch (e) {}
+  M.done = true; liveRender();
+}
+
+/* ---------------- teacher ---------------- */
+let HOST = null;
+async function teacherHome() {
+  stopTick();
+  await loadSwitches();
+  view.innerHTML = `<h1>Test Sim <span style="color:var(--red)">· Teacher</span></h1>
+    <p class="lede">Turn units on and off for students, or run a class test where everyone takes the same look-alike test on their own iPad while you watch progress here.</p>
+    <div class="panel"><h2>Units students can practice</h2><p>Units you switch off are crossed out on the student practice test, and are left off new class tests by default.</p>
+      <div class="sw" id="sw">${T.UNITS.map(u => `<label><span>${esc(u.short)}<br><span class="st" style="color:${SWITCH[u.id] !== false ? "var(--good)" : "var(--muted)"}">${SWITCH[u.id] !== false ? "On" : "Off"}</span></span><input type="checkbox" data-k="${u.id}" ${SWITCH[u.id] !== false ? "checked" : ""} aria-label="${esc(u.short)}"></label>`).join("")}</div>
+      ${SWITCH._needsCode ? `<input class="field" id="tc" type="password" placeholder="Teacher code" style="width:220px">` : ""}
+      <div class="row"><span class="note" id="swst">Changes save as soon as you flip a switch.</span></div></div>
+    <div class="panel"><h2>Run a class test</h2>
+      <h3>Units</h3><div class="seg" id="hu">${T.UNITS.map(u => `<button data-k="${u.id}" aria-pressed="${SWITCH[u.id] !== false}">${esc(u.short)}</button>`).join("")}</div>
+      <h3>Length</h3><div class="seg" id="hl"><button data-v="5">5 per unit</button><button data-v="10" aria-pressed="true">10 per unit</button><button data-v="20">20 per unit</button><button data-v="99">Full length<small>every kind of question</small></button></div>
+      <h3>Clock</h3><div class="seg" id="hc"><button data-v="0" aria-pressed="true">No clock<small>you end it</small></button><button data-v="1">Timed<small>1 min 15 sec per question</small></button></div>
+      <p class="note" id="hcount"></p><div class="err" id="er"></div><button class="btn main" id="make">Create class test</button></div>`;
+  view.querySelectorAll("#sw input").forEach(inp => inp.onchange = async () => {
+    const units = {}; view.querySelectorAll("#sw input").forEach(x => (units[x.dataset.k] = x.checked));
+    $("#swst").textContent = "Saving…";
+    try { const j = await saveSwitches(units, $("#tc") ? $("#tc").value : ""); Object.assign(SWITCH, j.units); $("#swst").textContent = "Saved. Students see the change next time they open Test Sim.";
+      const lab = inp.closest("label").querySelector(".st"); lab.textContent = inp.checked ? "On" : "Off"; lab.style.color = inp.checked ? "var(--good)" : "var(--muted)"; }
+    catch (e) { inp.checked = !inp.checked; $("#swst").textContent = /code/i.test(e.message) ? "Wrong teacher code." : "Couldn't save. Is the database connected?"; }
+  });
+  const hu = new Set(onUnits()); let per = 10, timed = 0;
+  const count = () => { const n = [...hu].reduce((a, u) => a + Math.min(per, T.counts[u]), 0); $("#hcount").textContent = `${n} questions${timed ? `, ${Math.round(n * SEC_PER_Q / 60)} minutes` : ""}.`; };
+  $("#hu").onclick = e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; hu.has(k) ? hu.delete(k) : hu.add(k); b.setAttribute("aria-pressed", hu.has(k)); count(); };
+  const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$(id).children].forEach(x => x.setAttribute("aria-pressed", x === b)); f(+b.dataset.v); count(); };
+  seg("#hl", v => per = v); seg("#hc", v => timed = v); count();
+  $("#make").onclick = async () => {
+    const units = T.UNITS.map(u => u.id).filter(id => hu.has(id)); if (!units.length) return ($("#er").textContent = "Pick at least one unit.");
+    const N = await net(); if (!N) return ($("#er").textContent = "The live database isn't connected (Vercel → Storage → Upstash for Redis).");
+    $("#make").disabled = true;
+    try {
+      let code; for (let i = 0; i < 20; i++) { code = String(Math.floor(1000 + Math.random() * 9000)); if (!(await N.get("games/" + code))) break; }
+      const seed = Math.floor(Math.random() * 1e9), meta = { created: Date.now(), game: GAME, units, per, timed, seed };
+      await N.set("games/" + code, Object.assign({}, meta, { state: { phase: "lobby" } }));
+      HOST = { N, code, meta, qs: buildFromMeta(meta), players: {}, st: { phase: "lobby" }, showNames: false };
+      HOST.off = N.on(`games/${code}/players`, v => { HOST.players = v || {}; hostRender(); });
+      hostRender();
+    } catch (e) { $("#er").textContent = "Couldn't create the test. Try again."; $("#make").disabled = false; }
+  };
+}
+const hostSet = st => { HOST.st = st; HOST.N.set(`games/${HOST.code}/state`, st); hostRender(); };
+function hostRender() {
+  const H = HOST, ps = Object.entries(H.players).map(([id, p]) => Object.assign({ id }, p)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const url = location.origin + "/test-sim?code=" + H.code, n = H.qs.length;
+  if (H.st.phase === "lobby") {
+    view.innerHTML = `<div class="panel"><div class="lobby"><div><p class="note" style="margin:0">Go to <b>${esc(location.host)}/test-sim</b> → Class test, and type</p><div class="joincode">${H.code}</div>
+      <p>${n} questions · ${H.meta.units.map(u => esc(UN[u].short)).join(", ")}${H.meta.timed ? ` · ${Math.round(n * SEC_PER_Q / 60)} minutes` : " · no clock"}</p></div><div class="qr" id="qr"></div></div>
+      <h3>${ps.length} joined</h3><div class="chips">${ps.map(p => `<span>${esc(p.name)}</span>`).join("") || `<span class="note">Waiting for students…</span>`}</div>
+      <div class="row" style="margin-top:14px"><button class="btn main" id="start" ${ps.length ? "" : "disabled"}>Start the test</button><button class="btn" id="cancel">Cancel</button></div></div>`;
+    import("/qr.js").then(m => { const q = document.getElementById("qr"); if (q) q.innerHTML = m.qrSVG(url, "#111"); }).catch(() => {});
+    $("#start").onclick = () => hostSet({ phase: "test", startedAt: Date.now(), endsAt: H.meta.timed ? Date.now() + n * SEC_PER_Q * 1000 : null });
+    $("#cancel").onclick = hostClose; return;
+  }
+  if (H.st.phase === "test") {
+    const done = ps.filter(p => p.done).length;
+    view.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Class test ${H.code} · in progress</h2>${H.st.endsAt ? `<span class="clock" id="clk">${fmtT((H.st.endsAt - Date.now()) / 1000)}</span>` : ""}</div>
+      <p>${done} of ${ps.length} turned in. Late students can still join with code <b>${H.code}</b>.</p>
+      <table class="prog"><tr><th>Student</th><th>Progress</th><th></th></tr>${ps.map(p => `<tr><td>${esc(p.name)}</td><td><div class="pbar"><i style="width:${pctOf(p.n || 0, n)}%"></i></div></td><td>${p.done ? `<span class="tag2">Turned in</span>` : `${p.n || 0}/${n}`}</td></tr>`).join("")}</table>
+      <div class="row" style="margin-top:14px"><button class="btn main" id="end">End the test and show results</button></div><p class="note">Ending turns in every test that's still open, then shows scores on each iPad.</p></div>`;
+    $("#end").onclick = () => { if (done < ps.length && !confirm(`${ps.length - done} students haven't turned in. End anyway?`)) return; hostSet({ phase: "ended", endedAt: Date.now() }); };
+    stopTick(); if (H.st.endsAt) TICK = setInterval(() => { const c = document.getElementById("clk"), left = (H.st.endsAt - Date.now()) / 1000; if (c) c.textContent = fmtT(left); if (left <= -5) { stopTick(); hostSet({ phase: "ended", endedAt: Date.now() }); } }, 500);
+    return;
+  }
+  stopTick(); hostResults(ps);
+}
+function hostResults(ps) {
+  const H = HOST, qs = H.qs, tak = ps.filter(p => p.a && Object.keys(p.a).length);
+  const per = qs.map((q, k) => { const got = tak.filter(p => p.a[k] === q.a).length; return { k, q, got, pct: pctOf(got, tak.length) }; });
+  const score = p => qs.reduce((s, q, k) => s + (p.a && p.a[k] === q.a ? 1 : 0), 0);
+  const avg = tak.length ? Math.round(tak.reduce((s, p) => s + pctOf(score(p), qs.length), 0) / tak.length) : 0;
+  const by = {}; qs.forEach((q, k) => { by[q.u] = by[q.u] || { r: 0, n: 0 }; tak.forEach(p => { by[q.u].n++; if (p.a[k] === q.a) by[q.u].r++; }); });
+  const miss = per.slice().sort((a, b) => a.pct - b.pct).slice(0, 8);
+  const rows = tak.map(p => ({ name: p.name, s: score(p) })).sort((a, b) => b.s - a.s);
+  view.innerHTML = `<div class="panel"><h2>Class test ${H.code} · results</h2>
+    <span class="stat">Class average<b>${avg}%</b></span><span class="stat">Took the test<b>${tak.length}</b></span><span class="stat">Questions<b>${qs.length}</b></span>
+    <h3>By unit (whole class)</h3>${unitBars(by)}
+    <div class="row noprint"><button class="btn" id="nm">${H.showNames ? "Hide" : "Show"} student scores</button><button class="btn" id="csv">Download scores (CSV)</button><button class="btn" id="pr">Print</button><button class="btn main" id="close">Close the test</button></div>
+    ${H.showNames ? `<table class="prog" style="margin-top:12px"><tr><th>Student</th><th>Score</th><th>%</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.s}/${qs.length}</td><td>${pctOf(r.s, qs.length)}% ${grade(pctOf(r.s, qs.length))}</td></tr>`).join("")}</table>` : ""}</div>
+    <div class="panel"><h2>Most missed: review these together</h2>${miss.map(m => `<div class="rv no"><div class="note">Question ${m.k + 1} · ${esc(UN[m.q.u].short)} · <b>${m.pct}% got it right</b></div>${m.q.setup ? `<div class="setup">${m.q.setup}</div>` : ""}<div class="q">${esc(m.q.p)}</div>
+      <div class="a">Right answer: <b>${L[m.q.a]}. ${esc(m.q.o[m.q.a])}</b>${m.q.a === 4 ? ` (the value is ${esc(m.q.right)})` : ""}</div>${m.q.x ? `<div class="why">Why: ${esc(m.q.x)}</div>` : ""}</div>`).join("")}</div>`;
+  $("#nm").onclick = () => { H.showNames = !H.showNames; hostRender(); };
+  $("#pr").onclick = () => window.print();
+  $("#csv").onclick = () => { const head = ["Student", "Score", "Out of", "Percent", ...H.meta.units.map(u => UN[u].short + " %")];
+    const lines = [head, ...tak.map(p => { const s = score(p), u = {}; qs.forEach((q, k) => { u[q.u] = u[q.u] || [0, 0]; u[q.u][1]++; if (p.a[k] === q.a) u[q.u][0]++; });
+      return [p.name, s, qs.length, pctOf(s, qs.length), ...H.meta.units.map(x => u[x] ? pctOf(u[x][0], u[x][1]) : "")]; })];
+    const blob = new Blob([lines.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `test-sim-${H.code}.csv`; a.click(); };
+  $("#close").onclick = hostClose;
+}
+async function hostClose() { if (!HOST) return teacherHome(); if (HOST.off) HOST.off(); try { await HOST.N.remove("games/" + HOST.code); } catch (e) {} HOST = null; teacherHome(); }
+
+/* ---------------- start ---------------- */
+if (ROLE === "teacher") teacherHome();
+else {
+  const s = /[?&]code=\d{4}/.test(location.search) ? null : store.get(SKEY);
+  if (/[?&]code=\d{4}/.test(location.search)) joinForm();
+  else if (s) net().then(async N => { const g = N && await N.get("games/" + s.code).catch(() => null); if (g && g.game === GAME) enterLive(N, s.code, s.name, s.pid, g); else { store.del(SKEY); home(); } });
+  else home();
+}
+})();
+</script>
+<script src="/site.js"></script>
+<script>if (location.pathname.indexOf("/teacher/") !== 0) { const c = document.createElement("script"); c.src = "/calc.js"; document.body.appendChild(c); }</script>
+</body>
+</html>

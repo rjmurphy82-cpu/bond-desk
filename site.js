@@ -3,6 +3,7 @@
 (function () {
   var NAV = [
     { group: "Final Exam Review" },
+    { href: "/test-sim", ch: "✓", label: "Test Sim: practice tests", page: "test-sim" },
     { href: "/final-review-live", ch: "★", label: "Final Review Live", page: "final-review-live" },
     { href: "/vault", ch: "#", label: "The Vault: Math Heist", page: "vault" },
     { href: "/vault-heist", ch: "#", label: "Vault Heist (class)", page: "vault-heist" },
