@@ -11,7 +11,9 @@
    the student taps Got it). Higher score wins; a tie goes to fewer misses,
    then to whoever reached the score first. An odd student out duels The
    House, which scores the class median.
-   The board only ever shows the TOP THIRD of the standings.
+   The board only ever shows the TOP 8 of the standings. Records are never shown
+   anywhere else (not on iPads, not on the table board), and table numbers are
+   shuffled every round so nobody can tell the top tables from the bottom ones.
    Each page sets window.ROLE ("player" or "teacher") and window.DUEL_KIND
    ("math" or "concept").
    ====================================================================== */
@@ -105,11 +107,11 @@ function playerRender(st, ctx) {
   if (st.phase === "report" || st.phase === "end") saveReview(st, ctx);
   if (st.phase === "report") { const ms = Object.entries(ctx.rec.miss || {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id).filter(id => BYID[id]);
     return show("report" + ms.length, `<div class="panel center"><h1 style="font-size:2.2em">Eyes on the board</h1><p style="font-size:1.2em">Your teacher is showing what the class missed most.</p></div>${reviewBtn()}${ms.length ? `<div class="panel"><h3 style="font-size:1.3em">${MATH ? "Your skills to review" : "Your questions to review"}</h3>${ms.map(missCard).join("")}</div>` : ""}`) }
-  if (st.phase === "end") { const me = table(st)[pid]; return show("end", `<div class="panel center"><h1 style="font-size:2.4em">That's the last duel!</h1><p class="osw" style="font-size:2em;margin:12px 0">You went ${recOf(me)}</p><p style="font-size:1.2em">Total score: ${fmtS(me ? me.c : 0)}</p><p class="muted" style="font-size:1.1em">Eyes on the board for the top of the standings.</p></div>${reviewBtn()}`) }
+  if (st.phase === "end") { const me = table(st)[pid]; return show("end", `<div class="panel center"><h1 style="font-size:2.4em">That's the last duel!</h1><p style="font-size:1.2em">Nice work today.</p><p class="muted" style="font-size:1.1em">Eyes on the board for the top of the standings.</p></div>${reviewBtn()}`) }
   if (out) return show("out", `<div class="panel center"><h1 style="font-size:2em">Sitting out</h1><p style="font-size:1.15em">Your teacher has you sitting out for now.</p></div>`);
   if (st.phase === "lobby" || !m) return show("wait" + st.phase + (st.round || 0), `<div class="panel center"><h1 style="font-size:2.2em">You're in, ${esc(ctx.me.name)}!</h1><p style="font-size:1.2em">${st.phase === "lobby" ? "Waiting for your teacher to pair the first round." : "You'll be paired in the next round."}</p><p class="muted">One on one. Same questions for both of you. ${howTo} A miss shows you how to do it, and you can't move on until you've had time to read it.</p></div>`);
   if (st.phase === "match") { const house = m.opp === "HOUSE"; return show("match" + st.round + ":" + m.opp, `<div class="panel center"><div class="osw muted" style="font-size:1.2em;letter-spacing:.1em">ROUND ${st.round} OF ${st.rounds} &nbsp;·&nbsp; TABLE ${m.t}</div>
-     <div class="vs"><div class="p" style="background:var(--red)"><b>You</b>${esc(m.myRec)}</div><div class="x">VS</div><div class="p" style="background:var(--ink)"><b>${esc(m.oppName)}</b>${house ? "Scores the class median" : esc(m.oppRec)}</div></div>
+     <div class="vs"><div class="p" style="background:var(--red)"><b>You</b></div><div class="x">VS</div><div class="p" style="background:var(--ink)"><b>${esc(m.oppName)}</b>${house ? "Scores the class median" : ""}</div></div>
      <p style="font-size:1.2em">${house ? "Odd number this round, so you duel <b>The House</b>. Beat the median score of everyone else to win." : "Find your opponent and sit across from each other."}</p>
      <p class="muted">Same questions for both of you, ${L.mmss(st.secs)} on the clock. ${howTo} A miss locks your screen on the correct ${MATH ? "work" : "answer"} for a few seconds, so slow down and get it right.${MATH ? " Calculators out." : ""}</p></div>`) }
   if (st.phase === "result") {
@@ -120,8 +122,7 @@ function playerRender(st, ctx) {
      <div class="res ${won ? "w" : draw ? "d" : "l"}">${won ? "YOU WON" : draw ? "DRAW" : "YOU LOST"}</div>
      <div class="osw" style="font-size:2.4em">${fmtS(mine)} &nbsp;to&nbsp; ${fmtS(theirs)}</div>
      <p style="font-size:1.15em">vs ${esc(m.oppName)}${R.tb ? ` &nbsp;·&nbsp; tied score, ${won ? "you" : "they"} ${R.tb === "w" ? "missed fewer" : "got there first"}` : ""}</p>
-     <p style="font-size:1.4em" class="osw">Your record: ${recOf(me)}</p>
-     <p class="muted">${st.round < st.rounds ? "Next round: winners play winners, losers play losers." : "Watch the board."}</p></div>`);
+     <p class="muted">${st.round < st.rounds ? "Next round: new opponent, new table." : "Watch the board."}</p></div>`);
   }
 }
 function duelView(st, m, ctx) {
@@ -133,9 +134,9 @@ function duelView(st, m, ctx) {
   const P = L.store.get(PK, { i: 0, s: 0, r: 0, w: 0, t: 0, lockUntil: 0, lockI: -1, typed: "" });
   const seed = ctx.me.code + ":" + GAME + ":" + st.round + ":" + st.startAt + ":" + (m.opp === "HOUSE" ? "h" + ctx.me.pid : m.idx);
   const D = DUEL = { key, endAt: st.endAt, startAt: st.startAt, secs: st.secs, q: null, done: false, lk: null };
-  L.app().innerHTML = `<div class="sb"><div class="side me"><span class="nm">You<small>${esc(m.myRec)}</small></span><span class="sc" id="msc">${fmtS(P.s)}</span></div>
+  L.app().innerHTML = `<div class="sb"><div class="side me"><span class="nm">You</span><span class="sc" id="msc">${fmtS(P.s)}</span></div>
      <div class="clock" id="clk">${L.mmss(st.secs)}</div>
-     <div class="side op"><span class="nm">${esc(m.oppName)}<small>${m.opp === "HOUSE" ? "class median" : esc(m.oppRec)}</small></span><span class="sc" id="osc">${m.opp === "HOUSE" ? "?" : "0"}</span></div></div>
+     <div class="side op"><span class="nm">${esc(m.oppName)}${m.opp === "HOUSE" ? "<small>class median</small>" : ""}</span><span class="sc" id="osc">${m.opp === "HOUSE" ? "?" : "0"}</span></div></div>
    <div class="tbar"><i id="bar" style="width:100%"></i></div><div id="stage"></div>`;
   // every answer also counts toward the teacher's report: att = times answered, miss = times missed (by question, or by skill for math)
   const push = (fin, q, wrong) => {
@@ -243,11 +244,11 @@ function allRows() {
   const list = Object.values(T).filter(t => H.recs[t.pid]).sort((a, b) => b.pts - a.pts || b.c - a.c || b.sos - a.sos || nameOf(a.pid).localeCompare(nameOf(b.pid)));
   return L.rankRows(list.map(t => ({ pid: t.pid, name: nameOf(t.pid), line: recOf(t), sub: `score ${fmtS(t.c)} · strength of schedule ${t.sos}`, t })), r => r.t.pts + "|" + r.t.c + "|" + r.t.sos);
 }
-// only the top third of the class is ever shown on the board (ties at the cut stay in)
-const cutOf = n => Math.max(1, Math.ceil(n / 3));
-function rows() { const all = allRows(), cut = cutOf(all.length); return all.filter(r => r.rank <= cut) }
+// only the top 8 are ever shown on the board
+const TOPN = 8, cutOf = n => Math.min(TOPN, n);
+function rows() { return allRows().slice(0, TOPN) }
 function leaders() { const r = rows(); return r.length ? r.map(r => `<div class="lead"><span class="r">${r.rank}</span><span class="n">${esc(r.name)}</span><span class="rec">${r.line}</span><span class="c">${fmtS(r.t.c)}</span></div>`).join("") : `<p class="muted">No duels yet.</p>` }
-const topHead = () => `Top third <span class="muted" style="font-size:.6em">(${cutOf(allRows().length)} of ${allRows().length})</span>`;
+const topHead = () => `Top 8`;
 function standings() { L.standingsView(); const h = L.app().querySelector("h1"); if (h) h.innerHTML = topHead() }
 function downloadAll() {
   const all = allRows();
@@ -294,17 +295,17 @@ function pairRound(round) {
     used.add(list[j]); pairs.push({ a, b: list[j] });
   });
   if (bye) pairs.push({ a: bye, b: "HOUSE" });
-  pairs.forEach((p, k) => { p.t = k + 1; p.an = nameOf(p.a); p.ar = recOf(T[p.a]); if (p.b !== "HOUSE") { p.bn = nameOf(p.b); p.br = recOf(T[p.b]) } });
+  const tabs = L.shuffle(R, pairs.map((_, k) => k + 1));
+  pairs.forEach((p, k) => { p.t = tabs[k]; p.an = nameOf(p.a); p.ar = recOf(T[p.a]); if (p.b !== "HOUSE") { p.bn = nameOf(p.b); p.br = recOf(T[p.b]) } });
   applyPins(pairs);
   L.setState({ phase: "match", round, pairs, startAt: 0, endAt: 0 });
 }
-// the table board: names and scores only. Records are never shown here (only the top third appears in the standings).
+// the table board: names only after a round (no scores, no win/lose), so nobody can track who is losing. Only the top 8 appear in the standings.
 function matchCards(st, mode) {
   const res = (st.results || {})[st.round] || [];
   const cards = st.pairs.slice().map((p, i) => ({ p, i })).sort((x, y) => x.p.t - y.p.t).map(({ p, i }) => {
     const R = res[i], house = p.b === "HOUSE"; let sa = "", sb = "", ca = "", cb = "", tie = "";
     if (mode === "live") { const d = pid => { const x = H.recs[pid] && H.recs[pid].d && H.recs[pid].d[st.round]; return x && x.at === st.startAt ? x.s || 0 : 0 }; sa = fmtS(d(p.a)); sb = house ? "?" : fmtS(d(p.b)) }
-    if (mode === "done" && R) { sa = fmtS(R.sa); sb = fmtS(R.sb); ca = R.w === "a" ? "win" : R.w === "b" ? "lose" : ""; cb = R.w === "b" ? "win" : R.w === "a" ? "lose" : ""; if (R.tb) tie = `<span class="tie">Tied: ${esc(R.w === "a" ? p.an : p.bn)} ${R.tb === "w" ? "missed fewer" : "got there first"}</span>`; else if (R.w === "d") tie = `<span class="tie">Draw</span>` }
     return `<div class="mt ${house ? "house" : ""}"><span class="tn">TABLE<br>${p.t}</span><span class="pn ${ca}">${esc(p.an)}</span><span class="ps">${sa}</span><span class="pn ${cb}">${house ? "The House <small>median</small>" : esc(p.bn)}</span><span class="ps">${sb}</span>${tie}</div>`;
   });
   return cards.length ? `<div class="mgrid">${cards.join("")}</div>` : "";
@@ -313,7 +314,7 @@ function lateList() { const inP = new Set(); (H.state.pairs || []).forEach(p => 
 function hostRender(fresh) {
   const st = H.state;
   if (H.view === "finale" || H.view === "standings") { if (!fresh) return }
-  if (st.phase === "end") { clearInterval(HTICK); if (fresh) { L.finale(`${PLAIN} · Top third`, () => L.setState({ phase: "report" }), "Most missed"); const h = L.app().querySelector(".fhead h2"); if (h) h.textContent = "Top of the standings"; const cr = $("#cr"); if (cr) { const o = cr.onclick; cr.textContent = "Top third"; cr.onclick = () => { o(); const t = L.app().querySelector("h1"); if (t) t.innerHTML = topHead() } } } return }
+  if (st.phase === "end") { clearInterval(HTICK); if (fresh) { L.finale(`${PLAIN} · Top 8`, () => L.setState({ phase: "report" }), "Most missed"); const h = L.app().querySelector(".fhead h2"); if (h) h.textContent = "Top of the standings"; const cr = $("#cr"); if (cr) { const o = cr.onclick; cr.textContent = "Top 8"; cr.onclick = () => { o(); const t = L.app().querySelector("h1"); if (t) t.innerHTML = topHead() } } } return }
   if (st.phase === "report") { clearInterval(HTICK); if (fresh || !$("#rpt")) return hostReport(); return }
   L.stopFireworks(); H.view = "";
   if (st.phase === "duel" && !fresh && $("#board")) { $("#board").innerHTML = matchCards(st, "live"); return }
@@ -331,7 +332,7 @@ function hostMatch() {
      ${st.round === 1 ? `<p style="font-size:1.1em;margin:8px 0 0">Round 1 is random. After this, winners play winners and losers play losers. +1 right, −1 wrong.</p>` : ""}
      ${late.length ? `<p style="font-size:1.05em;margin:8px 0 0"><b style="color:var(--red)">Not paired yet:</b> ${late.map(p => esc(p.name)).join(", ")}. <button class="btn sec" id="rp">Re-pair to include them</button></p>` : ""}</div>
    <div class="panel">${matchCards(st, "")}</div>
-   <div class="row" style="justify-content:space-between"><button class="btn sec" id="rp2">Re-pair this round</button><button class="btn sec" id="qrb">Join QR</button><button class="btn sec" id="stand">Top third</button><button class="btn sec" id="end">End game now</button></div>`;
+   <div class="row" style="justify-content:space-between"><button class="btn sec" id="rp2">Re-pair this round</button><button class="btn sec" id="qrb">Join QR</button><button class="btn sec" id="stand">Top 8</button><button class="btn sec" id="end">End game now</button></div>`;
   $("#go").onclick = () => { const s = L.SNOW() + 5000; FINAL = false; L.setState({ phase: "duel", startAt: s, endAt: s + st.secs * 1000 }) };
   const rp = () => pairRound(st.round); if ($("#rp")) $("#rp").onclick = rp; $("#rp2").onclick = () => { if (confirm("Make new pairings for this round?")) rp() };
   $("#qrb").onclick = L.showJoinQR; $("#stand").onclick = standings; $("#end").onclick = () => L.endNow();
@@ -374,13 +375,12 @@ async function finalizeRound() {
 }
 function hostResult() {
   const st = H.state, last = st.round >= st.rounds; L.head(`Round ${st.round} of ${st.rounds}`);
-  const T = table(st), und = Object.values(T).filter(t => t.l === 0 && t.d === 0 && t.w === st.round && H.recs[t.pid]).map(t => nameOf(t.pid));
-  L.app().innerHTML = `<div class="hostgrid"><div><div class="panel"><div class="row" style="justify-content:space-between"><div class="hnow"><small>ROUND ${st.round} OF ${st.rounds} · RESULTS</small>${last ? "That was the last round!" : "Winners play winners next."}</div>
+  L.app().innerHTML = `<div class="hostgrid"><div><div class="panel"><div class="row" style="justify-content:space-between"><div class="hnow"><small>ROUND ${st.round} OF ${st.rounds} · RESULTS</small>${last ? "That was the last round!" : "Next round pairs by record, at shuffled tables."}</div>
        <div class="row">${last ? `<button class="btn sec" id="more">Play one more round</button><button class="btn" id="fin">Most missed ▶</button>` : `<button class="btn" id="nx">Pair Round ${st.round + 1} ▶</button>`}</div></div>
-       ${und.length && st.round > 1 ? `<div class="undef">⭐ <b>Still undefeated (${st.round}-0):</b> ${und.map(esc).join(", ")}</div>` : ""}</div>
+</div>
      <div class="panel">${matchCards(st, "done")}</div></div>
-    <div><div class="panel"><h3 style="font-size:1.4em">${topHead()}</h3><div style="margin-top:6px">${leaders()}</div><p class="muted" style="font-size:.8em;margin-top:8px">Ranked by record, then total score, then strength of schedule. Only the top third is shown.</p></div>
-     <div class="row"><button class="btn sec" id="stand">Top third</button><button class="btn sec" id="qrb">Join QR</button><button class="btn sec" id="all" title="Every student's record, for your gradebook. Downloads a file; nothing shows on the board.">Download all records</button>${last ? "" : `<button class="btn sec" id="end">End game now</button>`}</div></div></div>`;
+    <div><div class="panel"><h3 style="font-size:1.4em">${topHead()}</h3><div style="margin-top:6px">${leaders()}</div><p class="muted" style="font-size:.8em;margin-top:8px">Ranked by record, then total score, then strength of schedule. Only the top 8 are shown.</p></div>
+     <div class="row"><button class="btn sec" id="stand">Top 8</button><button class="btn sec" id="qrb">Join QR</button><button class="btn sec" id="all" title="Every student's record, for your gradebook. Downloads a file; nothing shows on the board.">Download all records</button>${last ? "" : `<button class="btn sec" id="end">End game now</button>`}</div></div></div>`;
   if ($("#nx")) $("#nx").onclick = () => pairRound(st.round + 1);
   if ($("#more")) $("#more").onclick = () => { H.state.rounds = st.round + 1; pairRound(st.round + 1) };
   if ($("#fin")) $("#fin").onclick = () => L.setState({ phase: "report", classMiss: classTop(10) });
@@ -451,9 +451,9 @@ let SET = { rounds: 5, secs: MATH ? 180 : 90, skills: MATH ? UNITS.map(u => u[0]
 if (!SECS.includes(SET.secs)) SET.secs = SECS[1];
 const blurb = MATH
   ? `<p style="font-size:1.1em"><b>Math Duel</b>. Everyone joins on their own iPad with their name. Round 1 pairs are random; after that <b>winners play winners and losers play losers</b>. Both students in a duel get the <b>same problems in the same order</b>: the calculations from the Final Exam Review Guide (P/E, yields, Rule of 72, EPS, IPO value, bond ratios and fair yield, futures, options, swaps, CDS, trailing stops and more), with fresh numbers every duel. Students <b>type the number</b>. Calculators out.</p>
-     <p style="font-size:1.1em"><b>+1 right, −1 wrong.</b> A miss shows the answer and the worked steps, and the iPad <b>won't move on for 12 to 20 seconds</b> (longer work holds longer), then the student taps <b>Got it</b>. Higher score wins; a tie goes to fewer misses. The board only shows the <b>top third</b> of the standings.</p>`
+     <p style="font-size:1.1em"><b>+1 right, −1 wrong.</b> A miss shows the answer and the worked steps, and the iPad <b>won't move on for 12 to 20 seconds</b> (longer work holds longer), then the student taps <b>Got it</b>. Higher score wins; a tie goes to fewer misses. The board only shows the <b>top 8</b>. Records stay hidden, and tables are shuffled every round so nobody can tell who is winning or losing.</p>`
   : `<p style="font-size:1.1em"><b>Concept Duel</b>. Everyone joins on their own iPad with their name. Round 1 pairs are random; after that <b>winners play winners and losers play losers</b>. Both students in a duel get the <b>same questions in the same order</b>: ${CB.length} concept questions from the Final Exam Review Guide (Units 1, 2, 4, 5 and 7). No calculations.</p>
-     <p style="font-size:1.1em"><b>+1 right, −1 wrong.</b> A miss shows the right answer and why, and the iPad <b>won't move on for 8 to 15 seconds</b> (longer explanations hold longer), then the student taps <b>Got it</b>. Higher score wins; a tie goes to fewer misses. The board only shows the <b>top third</b> of the standings.</p>`;
+     <p style="font-size:1.1em"><b>+1 right, −1 wrong.</b> A miss shows the right answer and why, and the iPad <b>won't move on for 8 to 15 seconds</b> (longer explanations hold longer), then the student taps <b>Got it</b>. Higher score wins; a tie goes to fewer misses. The board only shows the <b>top 8</b>. Records stay hidden, and tables are shuffled every round so nobody can tell who is winning or losing.</p>`;
 if (L.ROLE === "teacher") L.host({
   game: GAME, name: NAME, plain: PLAIN, studentPath: PATH, unitCap: "Student", kicker: "Finance & Investing Final Exam Review · Units 1, 2, 4, 5, 7",
   setupHTML: () => `${blurb}
