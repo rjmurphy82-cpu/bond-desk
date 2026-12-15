@@ -469,5 +469,5 @@ if (L.ROLE === "teacher") L.host({
   render: hostRender,
   standings: rows
 });
-else L.player({ game: GAME, name: NAME, plain: PLAIN, joinTitle: `${PLAIN}: Final Exam Review`, joinBlurb: `One on one duels. Type the code on the board and your name. +1 right, −1 wrong.`, nameLabel: "Your name", namePH: "First name, last initial", render: playerRender });
+else L.player({ game: GAME, name: NAME, plain: PLAIN, joinTitle: `${PLAIN}: Final Exam Review`, joinBlurb: `One on one duels. Type the code on the board and your name. +1 right, −1 wrong.<br><a href="/duel-solo?kind=${KIND}" style="display:inline-block;margin-top:8px;font-weight:700;color:var(--red)">No class game right now? Play on your own against the computer →</a>`, nameLabel: "Your name", namePH: "First name, last initial", render: playerRender });
 })();

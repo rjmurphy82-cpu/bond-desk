@@ -81,7 +81,7 @@ function buildLots(seed, n) {
   return lots;
 }
 const isRight = (lot, a) => a == null || a === "" ? false : lot.kind === "mc" ? +a === lot.ans : V.check(lot, a) === true;
-function needDB() { app.innerHTML = `<div class="card"><h1>Bid <b>&amp;</b> Answer</h1>${ROLE === "teacher" ? `<p>Class games need the live database. In Vercel, open this project, go to Storage, add Upstash for Redis (free plan), connect it, then redeploy.</p>` : `<p>The class game isn't open yet. Wait for your teacher, then reload.</p>`}<button class="btn big" onclick="location.reload()">Reload</button></div>`; }
+function needDB() { app.innerHTML = `<div class="card"><h1>Bid <b>&amp;</b> Answer</h1>${ROLE === "teacher" ? `<p>Class games need the live database. In Vercel, open this project, go to Storage, add Upstash for Redis (free plan), connect it, then redeploy.</p>` : `<p>The class game isn't open yet. Wait for your teacher, then reload, or <a href="/bid-solo">play on your own</a>.</p>`}<button class="btn big" onclick="location.reload()">Reload</button></div>`; }
 
 // ============================================================ HOST
 let H = null, TICK = null;
@@ -174,7 +174,7 @@ let M = null, DT = null;
 async function join() {
   const N = await C.net("bidAnswerMock"); if (!N) return needDB();
   const m = location.search.match(/[?&]code=(\d{4})/), saved = C.store.get("bidAnswer.me");
-  app.innerHTML = `<div class="dev"><div class="card"><h1>Bid <b>&amp;</b> Answer</h1><p>Join your class auction. One iPad per team, calculators out.</p>
+  app.innerHTML = `<div class="dev"><div class="card"><h1>Bid <b>&amp;</b> Answer</h1><p>Join your class auction. One iPad per team, calculators out.</p><p><a href="/bid-solo" style="font-weight:700">No class game right now? Play on your own against three computer teams →</a></p>
     <label><b>Game code</b><input class="field" id="cd" inputmode="numeric" maxlength="4" value="${m ? m[1] : ""}" placeholder="1234"></label>
     <label><b>Team name</b><input class="field" id="nm" maxlength="18" value="${esc(saved && saved.name || "")}" placeholder="Wolves of Hersey"></label>
     <div class="err" id="er"></div><button class="btn big" id="go">Join</button></div></div>`;

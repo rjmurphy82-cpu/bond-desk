@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bid &amp; Answer on Your Own | District 214 Finance &amp; Investing</title>
+<meta name="description" content="Bid &amp; Answer on your own: bid play money against three computer teams on final exam review questions. Notes and formulas for every lot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/solo.css">
+<style>
+.banks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.banks div{background:var(--gray);border-radius:12px;padding:8px 10px;text-align:center}.banks div.me{background:var(--black);color:#fff}
+.banks b{display:block;font-family:var(--display);font-size:26px}.banks small{font-weight:700}
+.bidrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.lotcard{background:var(--black);color:#fff;border-radius:14px;padding:16px 20px}.lotcard .big{color:#fff}
+.closing{background:var(--red)}
+@media (max-width:640px){.banks{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body data-page="bid-solo">
+<div class="shell">
+  <main class="main"><div class="inner"><div class="wrap">
+    <div class="crumb"><a href="/#final">Final Exam Review</a> / Bid &amp; Answer on your own</div>
+    <div id="view"></div>
+  </div></div></main>
+</div>
+<script src="/vault-gen.js"></script>
+<script src="/final-bank.js"></script>
+<script src="/unit-notes.js"></script>
+<script src="/solo-kit.js"></script>
+<script>
+(() => {
+"use strict";
+const K = window.SOLO, V = window.VAULT, B = window.FINAL_BANK, view = document.getElementById("view"), $ = s => view.querySelector(s), esc = K.esc;
+const money = n => (n < 0 ? "−$" : "$") + Math.abs(Math.round(n)).toLocaleString();
+const UMAP = { u1: "v1", u2: "v2", u4: "v3", u5: "v4", u7: "v5" }, BAILOUT = 1000;
+const RIVALS = [{ name: "Bull Market Bandits", acc: 0.6, nerve: 0.35 }, { name: "Hersey Hedgers", acc: 0.72, nerve: 0.25 }, { name: "Compound Crew", acc: 0.82, nerve: 0.45 }];
+function buildLots(n) {
+  const r = V.rng(Math.floor(Math.random() * 4294967296)), units = B.units.map(u => u.id), used = new Set(), lots = [];
+  const offset = Math.floor(r() * units.length);
+  for (let i = 0; i < n; i++) {
+    const u = units[(i + offset) % units.length], math = (Math.floor(i / units.length) + i) % 2 === 1, un = B.units.find(x => x.id === u);
+    if (math) { const vt = V.VAULTS.find(v => v.id === UMAP[u]); const q = V.make(vt.types[Math.floor(r() * vt.types.length)], r); q.kind = "math"; q.u = u; q.uname = un.short; q.unum = un.num; lots.push(q); }
+    else { const pool = B.mc.filter(q => q.u === u && !used.has(q.id)); const q = pool[Math.floor(r() * pool.length)]; used.add(q.id); const opts = K.shuffle(q.o, r);
+      lots.push({ kind: "mc", u, uname: un.short, unum: un.num, p: q.p, opts, ans: opts.indexOf(q.o[0]), right: q.o[0], x: q.x }); }
+  }
+  lots[n - 1].closing = true; return lots;
+}
+let G = null;
+function setup() {
+  const s = K.store.get("bidSolo.set", { name: "", lots: 10, start: 10000 });
+  view.innerHTML = `<h1>Bid &amp; Answer <span style="color:var(--red)">on your own</span></h1>
+    <p class="lede">The class auction, played against three computer teams. Bid play money on final exam review questions before you see them.</p>
+    <div class="panel"><h3 style="margin-top:0">How it works</h3><ul class="how">
+      <li>You and three computer teams each start with the same bank of play money.</li>
+      <li>For each lot you see only the <b>unit</b> and whether it's a <b>concept</b> or <b>math</b> question. Decide how much to bid. Tap <b>📘 Notes</b> first to see that unit's big ideas and formulas.</li>
+      <li>Then the question appears. <b>Right: you win your bid. Wrong: you lose it.</b> The computer teams bid and answer too.</li>
+      <li>The last lot, the <b>Closing Bell</b>, pays double. Hit $0 and you get a ${money(BAILOUT)} Fed bailout.</li>
+      <li>After every lot you see the right answer and how to get it. Biggest bank at the end wins. Calculator at the bottom right.</li></ul></div>
+    <div class="panel"><h3 style="margin-top:0">Your team name</h3><input class="field" id="nm" maxlength="20" placeholder="Wolves of Hersey" value="${esc(s.name)}">
+      <h3>Lots</h3><div class="seg" id="lt">${[5, 10, 15].map(v => `<button data-v="${v}" aria-pressed="${s.lots === v}">${v} lots</button>`).join("")}</div>
+      <h3>Starting bank</h3><div class="seg" id="sb">${[5000, 10000, 25000].map(v => `<button data-v="${v}" aria-pressed="${s.start === v}">${money(v)}</button>`).join("")}</div>
+      <div class="err" id="er"></div><button class="btn main" id="go">Start the auction</button></div>`;
+  const seg = (id, k) => $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; s[k] = +b.dataset.v; [...$(id).children].forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  seg("#lt", "lots"); seg("#sb", "start");
+  $("#go").onclick = () => { const nm = $("#nm").value.trim(); if (!nm) return ($("#er").textContent = "Name your team first."); s.name = nm; K.store.set("bidSolo.set", s);
+    G = { name: nm, lots: buildLots(s.lots), i: 0, teams: [{ name: nm, bank: s.start, me: true }, ...RIVALS.map(r => Object.assign({ bank: s.start }, r))], log: [] }; lotIntro(); };
+}
+const banks = () => `<div class="banks">${G.teams.map(t => `<div class="${t.me ? "me" : ""}"><small>${esc(t.name)}</small><b>${money(t.bank)}</b></div>`).join("")}</div>`;
+function notesFor(L) {
+  const un = window.UNIT_NOTES[L.u]; const vt = V.VAULTS.find(v => v.id === UMAP[L.u]);
+  return `<div class="notes"><h4>${esc(un.name)}</h4><ul>${un.notes.map(n => `<li>${n}</li>`).join("")}</ul>${L.kind === "math" ? `<h4 style="margin-top:8px">Formulas</h4><ul>${Object.values(vt.formulas).map(f => `<li class="fx" style="font-size:15px">${esc(f)}</li>`).join("")}</ul>` : ""}</div>`;
+}
+function lotIntro() {
+  const L = G.lots[G.i], me = G.teams[0];
+  view.innerHTML = `${banks()}<div class="lotcard ${L.closing ? "closing" : ""}"><div class="kick" style="color:#ddd">Lot ${G.i + 1} of ${G.lots.length}${L.closing ? " · CLOSING BELL: PAYS DOUBLE" : ""}</div><div class="big">${esc(L.uname)}</div><div style="font-size:20px">${L.kind === "math" ? "Math question (calculator out)" : "Concept question (multiple choice)"}</div></div>
+    <div class="panel"><h3 style="margin-top:0">Your bid</h3><p class="muted">You have ${money(me.bank)}. Bid more when you know this unit well.</p>
+      <div class="bidrow">${[0.1, 0.25, 0.5, 1].map(f => `<button class="btn small" data-f="${f}">${f === 1 ? "All in" : f * 100 + "%"}</button>`).join("")}<input class="field" id="bid" inputmode="numeric" style="width:180px;margin:0" value="${Math.round(me.bank * 0.25)}"></div>
+      <div class="row"><button class="btn" id="nb">📘 Notes for ${esc(L.uname)}</button><button class="btn main" id="lock">Lock in my bid</button></div><div class="err" id="er"></div><div id="nbox"></div></div>`;
+  view.querySelectorAll("[data-f]").forEach(b => b.onclick = () => $("#bid").value = Math.round(me.bank * +b.dataset.f));
+  $("#nb").onclick = () => { $("#nbox").innerHTML = $("#nbox").innerHTML ? "" : notesFor(L); };
+  $("#lock").onclick = () => { const v = Math.round(+String($("#bid").value).replace(/[^0-9.]/g, "")); if (!(v >= 0) || v > me.bank) return ($("#er").textContent = `Bid from $0 to ${money(me.bank)}.`);
+    G.teams.forEach(t => { if (t.me) t.bid = v; else { const conf = t.acc + (Math.random() - 0.5) * 0.3; t.bid = Math.round(t.bank * Math.min(1, Math.max(0.05, t.nerve * conf * 1.6 + (L.closing ? 0.15 : 0))) / 50) * 50; } });
+    question(); };
+}
+function question() {
+  const L = G.lots[G.i];
+  const head = `${banks()}<div class="qcard"><div class="row" style="justify-content:space-between"><div class="kick">Lot ${G.i + 1} · ${esc(L.uname)}${L.closing ? " · pays double" : ""} · you bid ${money(G.teams[0].bid)}</div><button class="btn small" id="nb">📘 Notes</button></div>`;
+  if (L.kind === "math") {
+    view.innerHTML = `${head}<div class="story">${esc(L.story)}</div><div class="qtext">${esc(L.q)}</div>
+      <div class="mans">${L.pre ? `<span class="u">${esc(L.pre)}</span>` : ""}<input id="ans" inputmode="decimal" autocomplete="off">${L.suf ? `<span class="u">${esc(L.suf)}</span>` : ""}<button class="btn main" id="sub">Lock in</button></div><div class="err" id="er"></div><div id="nbox"></div></div>`;
+    $("#ans").focus(); $("#ans").onkeydown = e => { if (e.key === "Enter") $("#sub").click(); };
+    $("#sub").onclick = () => { const raw = $("#ans").value.trim(), ok = V.check(L, raw); if (!raw || ok === null) return ($("#er").textContent = "Type a number first."); settle(ok, raw); };
+  } else {
+    view.innerHTML = `${head}<div class="qtext">${esc(L.p)}</div><div class="opts">${L.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="L">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div><div id="nbox"></div></div>`;
+    view.querySelectorAll(".opt").forEach(b => b.onclick = () => settle(+b.dataset.k === L.ans, L.opts[+b.dataset.k]));
+  }
+  $("#nb").onclick = () => { $("#nbox").innerHTML = $("#nbox").innerHTML ? "" : notesFor(L); };
+}
+function settle(ok, mine) {
+  const L = G.lots[G.i], mult = L.closing ? 2 : 1;
+  const res = G.teams.map(t => { const right = t.me ? ok : Math.random() < t.acc, ch = (right ? 1 : -1) * t.bid * mult; t.bank += ch; let bail = false; if (t.bank <= 0) { t.bank = BAILOUT; bail = true; } return { t, right, ch, bail }; });
+  G.log.push({ lot: G.i + 1, u: L.uname, ok, ch: res[0].ch });
+  K.flash(ok);
+  const how = L.kind === "math" ? `<div class="ans">${esc(V.show(L))}</div><div class="kick">How to do it</div><ol class="steps">${L.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<div class="ans">${esc(L.right)}</div><div>${esc(L.x || "")}</div>`;
+  view.innerHTML = `${banks()}<div class="fb ${ok ? "ok" : "no"}"><h3>${ok ? "Right!" : "Not quite"} <span class="${ok ? "" : "pen"}">${ok ? "+" : "−"}${money(Math.abs(res[0].ch))}</span></h3>
+    ${L.kind === "math" ? `<div>${esc(L.story)} <b>${esc(L.q)}</b></div>` : `<div><b>${esc(L.p)}</b></div>`}${ok ? "" : `<div class="muted">Your answer: ${esc(mine)}</div>`}${how}</div>
+    <div class="panel"><h3 style="margin-top:0">How everyone did</h3><table class="lb"><tr><th>Team</th><th>Bid</th><th>Result</th><th>Bank</th></tr>${res.map(x => `<tr class="${x.t.me ? "me" : ""}"><td>${esc(x.t.name)}</td><td>${money(x.t.bid)}</td><td>${x.right ? "Right" : "Wrong"} ${x.ch >= 0 ? "+" : "−"}${money(Math.abs(x.ch))}${x.bail ? " (Fed bailout)" : ""}</td><td>${money(x.t.bank)}</td></tr>`).join("")}</table>
+    <div class="row" style="margin-top:12px"><button class="btn main" id="nx">${G.i < G.lots.length - 1 ? "Next lot ▶" : "Final results ▶"}</button></div></div>`;
+  $("#nx").onclick = () => { G.i++; G.i < G.lots.length ? lotIntro() : final(); };
+}
+function final() {
+  const rank = G.teams.slice().sort((a, b) => b.bank - a.bank), place = rank.indexOf(G.teams[0]) + 1;
+  const misses = G.log.filter(x => !x.ok);
+  view.innerHTML = `<div class="panel center"><div class="kick">Final bell</div><div class="res ${place === 1 ? "w" : ""}">${place === 1 ? "YOU WIN!" : ["", "", "2nd place", "3rd place", "4th place"][place]}</div><div class="big">${money(G.teams[0].bank)}</div></div>
+    <div class="panel"><table class="lb"><tr><th>#</th><th>Team</th><th>Bank</th></tr>${rank.map((t, i) => `<tr class="${t.me ? "me" : ""}"><td>${i + 1}</td><td>${esc(t.name)}</td><td>${money(t.bank)}</td></tr>`).join("")}</table>
+    <h3>Units to review</h3><p>${misses.length ? misses.map(m => `Lot ${m.lot}: ${esc(m.u)}`).join(" · ") : "You got every lot right!"}</p>
+    <div class="row"><button class="btn main" id="again">Play again</button><a class="btn" href="/final-review-live">Study notes: Final Review Live</a></div></div>`;
+  $("#again").onclick = setup;
+}
+setup();
+})();
+</script>
+<script src="/site.js"></script>
+<script src="/calc.js"></script>
+</body>
+</html>

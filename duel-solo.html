@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Duel on Your Own | District 214 Finance &amp; Investing</title>
+<meta name="description" content="Math Duel and Concept Duel on your own: duel computer opponents with the final exam review questions. Formulas and notes on every question.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/solo.css">
+</head>
+<body data-page="duel-solo">
+<div class="shell">
+  <main class="main"><div class="inner"><div class="wrap">
+    <div class="crumb"><a href="/#final">Final Exam Review</a> / Duel on your own</div>
+    <div id="view"></div>
+  </div></div></main>
+</div>
+<script src="/vault-gen.js"></script>
+<script src="/final-bank.js"></script>
+<script src="/duel-concepts.js"></script>
+<script src="/unit-notes.js"></script>
+<script src="/solo-kit.js"></script>
+<script>
+(() => {
+"use strict";
+const K = window.SOLO, V = window.VAULT, CB = window.CONCEPT_BANK, view = document.getElementById("view");
+const $ = s => view.querySelector(s), esc = K.esc;
+let KIND = /kind=concept/.test(location.search) ? "concept" : "math";
+const MATH = () => KIND === "math";
+// Same problems as the class Math Duel: the Vault's types minus anything with exponents.
+const NO_DUEL = new Set(["fv", "fee"]);
+const UNITS = V.VAULTS.map(v => ({ unit: v.unit, topic: v.topic, types: v.types.filter(t => !NO_DUEL.has(t)), formulas: v.formulas }));
+const UKEY = { 1: "u1", 2: "u2", 4: "u4", 5: "u5", 7: "u7" };
+const TAGU = t => ({ "Unit 1": "u1", "Unit 2": "u2", "Unit 4": "u4", "Unit 5": "u5", "Unit 7": "u7" }[t] || "u1");
+// Computer opponents, weakest to strongest. acc = chance a bot answer is right; sec = seconds per answer (math, concept).
+const BOTS = [
+  { name: "Rookie Rita", acc: 0.55, sec: [24, 11], blurb: "Just learning. Slow and makes mistakes." },
+  { name: "Steady Sam", acc: 0.7, sec: [19, 9], blurb: "Gets most of them, takes his time." },
+  { name: "Sharp Shay", acc: 0.8, sec: [15, 7], blurb: "Quick and careful." },
+  { name: "Ace Ari", acc: 0.9, sec: [12, 5.5], blurb: "The best in the building." },
+];
+const words = s => String(s || "").trim().split(/\s+/).filter(Boolean).length;
+const holdMs = text => MATH() ? Math.min(20, Math.max(12, Math.round(8 + words(text) / 3))) * 1000 : Math.min(15, Math.max(8, Math.round(4 + words(text) / 3))) * 1000;
+
+let SET = Object.assign({ name: "", rounds: 5, units: [1, 2, 4, 5, 7] }, K.store.get("duelSolo.set", {}));
+let RUN = null, TICK = null, LK = null;
+const stop = () => { clearInterval(TICK); clearInterval(LK); TICK = LK = null; };
+
+function setup() {
+  stop();
+  const secs = MATH() ? 180 : 90;
+  view.innerHTML = `<h1>${MATH() ? "Math" : "Concept"} Duel <span style="color:var(--red)">on your own</span></h1>
+    <p class="lede">The class duel, played against computer opponents. Same ${MATH() ? "final exam math problems (type the number)" : "final exam concept questions"}, same scoring: +1 right, −1 wrong.</p>
+    <div class="seg" id="kind" style="margin-bottom:6px"><button data-v="math" aria-pressed="${MATH()}">Math Duel</button><button data-v="concept" aria-pressed="${!MATH()}">Concept Duel</button></div>
+    <div class="panel"><h3 style="margin-top:0">How it works</h3><ul class="how">
+      <li>Each duel lasts <b>${secs / 60 >= 1 ? secs / 60 + " minutes" : secs + " seconds"}</b>. Answer as many as you can. <b>+1</b> for a right answer, <b>−1</b> for a wrong one.</li>
+      <li>Your opponent answers at the same time, and you can watch their score.</li>
+      <li>Miss one and the right answer${MATH() ? " and the worked steps" : " and why"} appear. You can't move on until you've had time to read it.</li>
+      <li>Stuck? Tap <b>${MATH() ? "📘 Formula" : "📘 Notes"}</b> on any question to see ${MATH() ? "the formula and an example" : "the big ideas for that unit"}. It's free, but the clock keeps running.</li>
+      <li>Win and you face a tougher opponent next round. Lose and you get an easier one, just like winners play winners in class.</li>
+      ${MATH() ? "<li>Use the <b>Calculator</b> button at the bottom right.</li>" : ""}</ul></div>
+    <div class="panel"><h3 style="margin-top:0">Your name</h3><input class="field" id="nm" maxlength="30" placeholder="First name, last initial" value="${esc(SET.name)}">
+      <h3>Rounds</h3><div class="seg" id="rd">${[3, 5].map(v => `<button data-v="${v}" aria-pressed="${SET.rounds === v}">${v} duels</button>`).join("")}</div>
+      ${MATH() ? `<h3>Units</h3><div class="seg" id="un">${UNITS.map(u => `<button data-v="${u.unit}" aria-pressed="${SET.units.includes(u.unit)}">${esc(u.topic)}</button>`).join("")}</div>` : ""}
+      <div class="err" id="er"></div><button class="btn main" id="go">Start round 1</button></div>`;
+  $("#kind").onclick = e => { const b = e.target.closest("button"); if (!b) return; KIND = b.dataset.v; history.replaceState(null, "", "?kind=" + KIND); setup(); };
+  $("#rd").onclick = e => { const b = e.target.closest("button"); if (!b) return; SET.rounds = +b.dataset.v; [...$("#rd").children].forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  if ($("#un")) $("#un").onclick = e => { const b = e.target.closest("button"); if (!b) return; const v = +b.dataset.v, s = new Set(SET.units); s.has(v) ? s.delete(v) : s.add(v); if (!s.size) return; SET.units = [1, 2, 4, 5, 7].filter(x => s.has(x)); b.setAttribute("aria-pressed", s.has(v)); };
+  $("#go").onclick = () => {
+    const name = $("#nm").value.trim(); if (!name) return ($("#er").textContent = "Type your name first.");
+    SET.name = name; K.store.set("duelSolo.set", SET);
+    RUN = { kind: KIND, round: 0, bot: 1, record: [], miss: {}, att: {}, total: 0 };
+    matchup();
+  };
+}
+function matchup() {
+  stop();
+  const b = BOTS[RUN.bot], w = RUN.record.filter(x => x.r === "W").length, l = RUN.record.filter(x => x.r === "L").length;
+  view.innerHTML = `<div class="panel center"><div class="kick">Round ${RUN.round + 1} of ${SET.rounds}</div>
+    <div class="vs"><div class="p me"><b>${esc(SET.name)}</b>${w}-${l}</div><div class="x">VS</div><div class="p bot"><b>${esc(b.name)}</b>${"★".repeat(RUN.bot + 1)}${"☆".repeat(3 - RUN.bot)}</div></div>
+    <p>${esc(b.blurb)}</p><button class="btn main" id="go">Start the duel</button></div>`;
+  $("#go").onclick = duel;
+}
+function nextQ(D) {
+  const r = V.rng(Math.floor(Math.random() * 4294967296));
+  if (MATH()) { const types = UNITS.filter(u => SET.units.includes(u.unit)).flatMap(u => u.types); let id; do { id = types[Math.floor(r() * types.length)]; } while (types.length > 3 && id === D.lastId); D.lastId = id; const q = V.make(id, r); q.id = id; q.unit = UNITS.find(u => u.types.includes(id)).unit; return q; }
+  let c; do { c = CB[Math.floor(r() * CB.length)]; } while (D.seen.has(c.id) && D.seen.size < CB.length); D.seen.add(c.id);
+  return { id: c.id, tag: c.tag, q: c.q, right: c.o[0], why: c.why, opts: K.shuffle(c.o, r) };
+}
+function duel() {
+  stop();
+  const b = BOTS[RUN.bot], secs = +((location.search.match(/[?&]secs=(\d+)/) || [])[1]) || (MATH() ? 180 : 90), start = Date.now() + 3000, end = start + secs * 1000;
+  const D = RUN.D = { me: 0, r: 0, w: 0, bot: 0, botNext: start + b.sec[MATH() ? 0 : 1] * 1000 * (0.7 + Math.random() * 0.6), q: null, lock: 0, help: false, seen: new Set(), lastId: null, done: false, start, end };
+  view.innerHTML = `<div class="sb"><div class="sbs me"><span class="nm">${esc(SET.name)}</span><span class="sc" id="msc">0</span></div><div class="clock" id="clk">${K.mmss(secs)}</div><div class="sbs op"><span class="nm">${esc(b.name)}</span><span class="sc" id="osc">0</span></div></div>
+    <div class="tbar"><i id="bar" style="width:100%"></i></div><div id="stage"><div class="panel center"><div class="big" id="cd">3</div><p>Get ready…</p></div></div>`;
+  const paint = () => { const m = $("#msc"), o = $("#osc"); if (m) m.textContent = K.fmtS(D.me); if (o) o.textContent = K.fmtS(D.bot); };
+  TICK = setInterval(() => {
+    const now = Date.now();
+    if (now < start) { const c = $("#cd"); if (c) c.textContent = Math.ceil((start - now) / 1000); return; }
+    if (!D.q && !D.done) { D.q = nextQ(D); draw(); }
+    // the bot plays on its own clock
+    while (now >= D.botNext && D.botNext < end) { const ok = Math.random() < b.acc; D.bot += ok ? 1 : -1; D.botNext += b.sec[MATH() ? 0 : 1] * 1000 * (0.7 + Math.random() * 0.6) + (ok ? 0 : holdMs("") * 0.8); paint(); }
+    const left = (end - now) / 1000, clk = $("#clk"), bar = $("#bar");
+    if (clk) { clk.textContent = K.mmss(Math.max(0, left)); clk.classList.toggle("low", left <= 10); }
+    if (bar) bar.style.width = Math.max(0, left / secs * 100) + "%";
+    if (now >= end) finish();
+  }, 100);
+  function helpBox(q) {
+    if (MATH()) { const ex = V.make(q.id, V.rng(Math.floor(Math.random() * 1e9))); return `<div class="notes"><h4>${esc(q.name)}: the formula</h4><p class="fx">${esc(q.formula || "")}</p><p style="margin:6px 0 2px"><b>Example with different numbers:</b> ${esc(ex.story)} ${esc(ex.q)}</p><ol class="steps">${ex.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol><p style="margin:0"><b>Answer:</b> ${esc(V.show(ex))}</p></div>`; }
+    const u = window.UNIT_NOTES[TAGU(q.tag)]; return `<div class="notes"><h4>${esc(u.name)}: big ideas</h4><ul>${u.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`;
+  }
+  function draw() {
+    const q = D.q, st = $("#stage"); if (!st) return;
+    const head = `<div class="row" style="justify-content:space-between"><div class="kick">${MATH() ? `Unit ${q.unit} · ${esc(q.name)}` : esc(q.tag)}</div><button class="btn small" id="hb">${D.help ? "Hide" : MATH() ? "📘 Formula" : "📘 Notes"}</button></div>`;
+    if (MATH()) {
+      st.innerHTML = `<div class="qcard">${head}<div class="story">${esc(q.story)}</div><div class="qtext">${esc(q.q)}</div>
+        <div class="mans">${q.pre ? `<span class="u">${esc(q.pre)}</span>` : ""}<input id="ans" inputmode="decimal" autocomplete="off" aria-label="Your answer">${q.suf ? `<span class="u">${esc(q.suf)}</span>` : ""}<button class="btn main" id="sub">Lock in</button></div>
+        <div class="err" id="er"></div>${D.help ? helpBox(q) : ""}</div>`;
+      const inp = $("#ans"); inp.focus(); inp.onkeydown = e => { if (e.key === "Enter") $("#sub").click(); };
+      $("#sub").onclick = () => { const raw = inp.value.trim(), ok = V.check(q, raw); if (!raw || ok === null) { $("#er").textContent = "Type a number first."; return; } answer(ok, raw); };
+    } else {
+      st.innerHTML = `<div class="qcard">${head}<div class="qtext">${esc(q.q)}</div><div class="opts">${q.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="L">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>${D.help ? helpBox(q) : ""}</div>`;
+      st.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(q.opts[+b.dataset.k] === q.right, q.opts[+b.dataset.k]));
+    }
+    $("#hb").onclick = () => { D.help = !D.help; const v = $("#ans") && $("#ans").value; draw(); if (v && $("#ans")) $("#ans").value = v; };
+  }
+  function answer(ok, mine) {
+    if (D.done || Date.now() < D.lock || Date.now() >= end) return;
+    const q = D.q; RUN.att[q.id] = (RUN.att[q.id] || 0) + 1; RUN.total++;
+    if (ok) { D.me++; D.r++; paint(); K.flash(true); D.help = false; D.q = nextQ(D); draw(); return; }
+    D.me--; D.w++; RUN.miss[q.id] = (RUN.miss[q.id] || 0) + 1; paint(); K.flash(false);
+    const ms = holdMs(MATH() ? q.steps.join(" ") + " " + (q.formula || "") : q.right + " " + q.why); D.lock = Date.now() + ms;
+    const st = $("#stage");
+    st.innerHTML = MATH()
+      ? `<div class="fb no"><h3>Not quite <span class="pen">−1</span></h3><div>${esc(q.story)} <b>${esc(q.q)}</b></div><div class="muted">You typed ${esc(mine)}</div><div class="ans">${esc(V.show(q))}</div>
+         <div class="kick" style="color:var(--red)">How to do it</div><ol class="steps">${q.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+         <div class="lock"><i id="lk" style="width:100%"></i></div><button class="btn main" id="got" disabled>Read it first…</button></div>`
+      : `<div class="fb no"><h3>Not quite <span class="pen">−1</span></h3><div><b>${esc(q.q)}</b></div><div class="muted">You picked: ${esc(mine)}</div><div class="ans">${esc(q.right)}</div>
+         <div class="kick" style="color:var(--red)">Why</div><div>${esc(q.why)}</div>
+         <div class="lock"><i id="lk" style="width:100%"></i></div><button class="btn main" id="got" disabled>Read it first…</button></div>`;
+    const got = $("#got");
+    got.onclick = () => { if (Date.now() < D.lock || D.done) return; D.help = false; D.q = nextQ(D); draw(); };
+    clearInterval(LK); LK = setInterval(() => { const el = $("#lk"); if (!el) { clearInterval(LK); return; } const left = D.lock - Date.now(); el.style.width = Math.max(0, left / ms * 100) + "%";
+      if (left > 0) { got.textContent = `Read it first… ${Math.ceil(left / 1000)}`; return; } clearInterval(LK); got.disabled = false; got.textContent = "Got it, next ▶"; }, 100);
+  }
+  function finish() {
+    if (D.done) return; D.done = true; stop();
+    const r = D.me > D.bot ? "W" : D.me < D.bot ? "L" : "D";
+    RUN.record.push({ r, me: D.me, bot: D.bot, name: b.name }); RUN.round++;
+    saveReview();
+    const last = RUN.round >= SET.rounds;
+    const nb = r === "W" ? Math.min(3, RUN.bot + 1) : r === "L" ? Math.max(0, RUN.bot - 1) : RUN.bot;
+    view.innerHTML = `<div class="panel center"><div class="kick">Round ${RUN.round} result</div><div class="res ${r === "W" ? "w" : r === "L" ? "l" : "d"}">${r === "W" ? "YOU WON" : r === "L" ? "YOU LOST" : "DRAW"}</div>
+      <div class="big">${K.fmtS(D.me)} to ${K.fmtS(D.bot)}</div><p>vs ${esc(b.name)} · ${D.r} right, ${D.w} wrong</p>
+      <button class="btn main" id="nx">${last ? "See my final report" : r === "W" ? `Next: a tougher opponent ▶` : r === "L" ? "Next: an easier opponent ▶" : "Next round ▶"}</button></div>`;
+    $("#nx").onclick = () => { RUN.bot = nb; last ? report() : matchup(); };
+  }
+}
+function saveReview() { K.store.set("duelReview:" + KIND, { kind: KIND, name: SET.name, code: "solo", t: Date.now(), miss: RUN.miss, att: RUN.att, classMiss: [] }); }
+function report() {
+  stop();
+  const w = RUN.record.filter(x => x.r === "W").length, l = RUN.record.filter(x => x.r === "L").length, d = RUN.record.length - w - l;
+  const ids = Object.keys(RUN.miss).sort((a, b) => RUN.miss[b] - RUN.miss[a]).slice(0, 6);
+  const label = id => MATH() ? (V.NAMES[id] || id) : (CB.find(c => c.id === id) || {}).q;
+  view.innerHTML = `<div class="panel center"><h1>You went ${w}-${l}${d ? "-" + d : ""}</h1><p>${RUN.record.map((x, i) => `Round ${i + 1}: ${x.r === "W" ? "beat" : x.r === "L" ? "lost to" : "tied"} ${esc(x.name)} ${K.fmtS(x.me)} to ${K.fmtS(x.bot)}`).join("<br>")}</p></div>
+    <div class="panel"><h2>${MATH() ? "Skills you missed" : "Questions you missed"}</h2>${ids.length ? `<ul>${ids.map(id => `<li>${esc(label(id))} <span class="muted">(missed ${RUN.miss[id]})</span></li>`).join("")}</ul>` : "<p>No misses. Impressive!</p>"}
+      <div class="row"><a class="btn main" href="/duel-review?kind=${KIND}">Practice my most missed ▶</a><button class="btn" id="again">Play again</button><button class="btn" id="sw">Switch to ${MATH() ? "Concept" : "Math"} Duel</button></div></div>`;
+  $("#again").onclick = setup; $("#sw").onclick = () => { KIND = MATH() ? "concept" : "math"; history.replaceState(null, "", "?kind=" + KIND); setup(); };
+}
+setup();
+})();
+</script>
+<script src="/site.js"></script>
+<script src="/calc.js"></script>
+</body>
+</html>
