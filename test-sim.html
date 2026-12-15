@@ -70,6 +70,11 @@
 .opt .L{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:15px}
 .opt[aria-pressed="true"]{border-color:var(--black);background:var(--black);color:#fff}
 .opt[aria-pressed="true"] .L{background:#fff;color:var(--black);border-color:#fff}
+.notes{margin:10px 0 0;background:#FFF8E5;border:2px solid #E6C25A;border-radius:12px;padding:10px 14px;font-size:16px}
+.notes h4{margin:0 0 4px;font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.04em;text-transform:uppercase;color:#7A5A00}
+.notes ul{margin:0;padding-left:20px}.notes li{margin:3px 0}
+:root[data-theme="dark"] .notes{background:#2B2510;border-color:#6B5A1E}:root[data-theme="dark"] .notes h4{color:#E6C25A}
+.ntag{font-size:12px;font-weight:700;background:#FFF1C2;color:#7A5A00;border-radius:4px;padding:1px 6px;margin-left:6px}
 .qfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
 /* results */
 .big{font-family:var(--display);font-size:64px;font-weight:700;line-height:1;margin:6px 0}
@@ -157,13 +162,15 @@ function testScreen() {
       ${q.setup ? `<div class="setup">${q.setup}</div>` : ""}
       <div class="qtext">${esc(q.p)}</div>
       <div class="opts">${q.o.map((o, j) => `<button class="opt" data-j="${j}" aria-pressed="${t.ans[t.i] === j}"><span class="L">${L[j]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+      ${t.notesOn !== false ? `<div class="row" style="margin-top:10px"><button class="btn small" id="nb">${t.open ? "Hide notes" : "📘 Notes for this question"}</button>${t.help && t.help[t.i] ? `<span class="note">You opened the notes on this one.</span>` : ""}</div>${t.open ? `<div class="notes"><h4>${esc(q.sec)}: what you need to know</h4><ul>${q.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>` : ""}` : ""}
       ${q.u === "u5" ? `<p class="note" style="margin-top:8px">Unit 5 tip: work the math out before you look at the choices. E) None of the above is sometimes right.</p>` : ""}
       <div class="qfoot"><button class="btn" id="prev" ${t.i ? "" : "disabled"}>← Back</button><button class="btn small" id="flag">${t.flags[t.i] ? "Unflag" : "Flag for later"}</button><button class="btn main" id="next">${t.i < t.qs.length - 1 ? "Next →" : "Review and turn in"}</button></div></div>`;
   view.querySelectorAll(".opt").forEach(b => b.onclick = () => { t.ans[t.i] = +b.dataset.j; t.onAnswer && t.onAnswer(t.i, +b.dataset.j); t.save && t.save(); testScreen(); });
-  $("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; t.i = +b.dataset.k; testScreen(); };
-  $("#prev").onclick = () => { t.i--; testScreen(); };
-  $("#next").onclick = () => { if (t.i < t.qs.length - 1) { t.i++; testScreen(); } else confirmTurnIn(); };
+  $("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; t.i = +b.dataset.k; t.open = false; testScreen(); };
+  $("#prev").onclick = () => { t.i--; t.open = false; testScreen(); };
+  $("#next").onclick = () => { t.open = false; if (t.i < t.qs.length - 1) { t.i++; testScreen(); } else confirmTurnIn(); };
   $("#flag").onclick = () => { t.flags[t.i] = !t.flags[t.i]; t.save && t.save(); testScreen(); };
+  if ($("#nb")) $("#nb").onclick = () => { t.open = !t.open; if (t.open) { t.help = t.help || {}; t.help[t.i] = true; if (t.mode === "live") t.onAnswer(); } t.save && t.save(); const y = window.scrollY; testScreen(); window.scrollTo(0, y); };
   $("#turnin").onclick = confirmTurnIn;
   window.scrollTo(0, 0);
 }
@@ -183,20 +190,20 @@ function scoreTest(qs, ans) {
 function unitBars(by) {
   return `<div class="ubars">${Object.entries(by).map(([u, s]) => { const p = pctOf(s.r, s.n); return `<div class="ubar"><span>${esc(UN[u].short)}</span><div class="tr"><div class="fl ${p >= 80 ? "" : p >= 60 ? "mid" : "lo"}" style="width:${p}%"></div></div><span>${s.r}/${s.n} · ${p}%</span></div>`; }).join("")}</div>`;
 }
-function reviewList(qs, ans, onlyMiss) {
+function reviewList(qs, ans, onlyMiss, help) {
   return qs.map((q, k) => { const ok = ans[k] === q.a; if (onlyMiss && ok) return "";
-    return `<div class="rv ${ok ? "ok" : "no"}"><div class="note">${k + 1}. ${esc(UN[q.u].short)} · ${esc(q.sec)}</div>${q.setup ? `<div class="setup">${q.setup}</div>` : ""}<div class="q">${esc(q.p)}</div>
+    return `<div class="rv ${ok ? "ok" : "no"}"><div class="note">${k + 1}. ${esc(UN[q.u].short)} · ${esc(q.sec)}${help && help[k] ? `<span class="ntag">used notes</span>` : ""}</div>${q.setup ? `<div class="setup">${q.setup}</div>` : ""}<div class="q">${esc(q.p)}</div>
       <div class="a">Right answer: <b>${L[q.a]}. ${esc(q.o[q.a])}</b>${q.a === 4 ? ` (the value is ${esc(q.right)})` : ""}${ok ? "" : `<br>Your answer: <span class="mine">${ans[k] == null ? "blank" : L[ans[k]] + ". " + esc(q.o[ans[k]])}</span>`}</div>
-      ${q.x ? `<div class="why">Why: ${esc(q.x)}</div>` : ""}</div>`; }).join("");
+      ${q.x ? `<div class="why">Why: ${esc(q.x)}</div>` : ""}${!ok && q.notes && q.notes.length ? `<details class="noprint" style="margin-top:6px"><summary class="note" style="cursor:pointer">Notes on ${esc(q.sec)}</summary><div class="notes"><ul>${q.notes.map(n => `<li>${n}</li>`).join("")}</ul></div></details>` : ""}</div>`; }).join("");
 }
 function resultsScreen(r, opts) {
   const s = scoreTest(r.qs, r.ans), p = pctOf(s.right, s.n);
   view.innerHTML = `<div class="panel"><p class="note" style="margin:0">${esc(r.name)} · ${esc(opts.label || "Practice test")}</p><div class="big">${p}% <span style="font-size:32px;color:var(--muted)">${grade(p)}</span></div>
-    <p><b>${s.right} of ${s.n}</b> correct.${r.used ? ` Time used: ${fmtT(r.used)}.` : ""}</p>${unitBars(s.by)}
+    <p><b>${s.right} of ${s.n}</b> correct.${r.used ? ` Time used: ${fmtT(r.used)}.` : ""}${r.help && Object.keys(r.help).length ? ` You opened the notes on ${Object.keys(r.help).length} question${Object.keys(r.help).length === 1 ? "" : "s"}.` : r.notesOn !== false ? " No notes used." : ""}</p>${unitBars(s.by)}
     <div class="row noprint">${opts.buttons || ""}<button class="btn small" id="pr">Print</button></div></div>
     <div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Review</h2><div class="seg noprint" id="flt" style="margin:0"><button data-v="1" aria-pressed="true">Only my misses</button><button data-v="0">Every question</button></div></div>
-    <div id="rvl">${reviewList(r.qs, r.ans, true) || `<p>Perfect! Nothing to review.</p>`}</div></div>`;
-  $("#flt").onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$("#flt").children].forEach(x => x.setAttribute("aria-pressed", x === b)); $("#rvl").innerHTML = reviewList(r.qs, r.ans, b.dataset.v === "1") || `<p>Perfect! Nothing to review.</p>`; };
+    <div id="rvl">${reviewList(r.qs, r.ans, true, r.help) || `<p>Perfect! Nothing to review.</p>`}</div></div>`;
+  $("#flt").onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$("#flt").children].forEach(x => x.setAttribute("aria-pressed", x === b)); $("#rvl").innerHTML = reviewList(r.qs, r.ans, b.dataset.v === "1", r.help) || `<p>Perfect! Nothing to review.</p>`; };
   $("#pr").onclick = () => window.print();
   opts.wire && opts.wire();
 }
@@ -208,6 +215,7 @@ async function home() {
   const saved = store.get("tsSolo");
   view.innerHTML = `<h1>Test Sim</h1>
     <p class="lede">Practice tests for Units 1, 2, 4, 5 and 7. The same kinds of questions as the real tests, with new numbers and wording every time, so you can take it again and again. No answers show until you turn it in, just like the real thing.</p>
+    <div class="panel" style="margin-top:0"><h3 style="margin-top:0">How it works</h3><ul style="margin:0;padding-left:20px;color:var(--muted)"><li>Tap an answer to pick it. You can change it any time before you turn the test in.</li><li>Stuck? Tap <b>📘 Notes for this question</b> to see the facts and formulas you need. Your results show which questions you used notes on.</li><li>Use <b>Flag for later</b> and the question map to jump around. A calculator button sits at the bottom right.</li><li>Turn it in to see your score by unit and the right answer, with the reason, for everything you missed.</li></ul></div>
     <div class="doors"><button class="door" id="solo"><span class="tag">On your own</span><b>Practice test</b><span>Pick your units, timed or no clock. Score by unit and a full review at the end.</span></button>
     <button class="door" id="join"><span class="tag">Class</span><b>Class test</b><span>Your teacher gives you a code. Everyone takes the same test on their own iPad.</span></button></div>
     ${saved && saved.qs ? `<div class="panel"><h2>Unfinished practice test</h2><p>${esc(saved.name)}: ${Object.keys(saved.ans).length} of ${saved.qs.length} answered.</p><div class="row"><button class="btn main" id="resume">Keep going</button><button class="btn" id="drop">Throw it out</button></div></div>` : ""}`;
@@ -235,7 +243,7 @@ function soloSetup() {
     if (!us.length) return ($("#er").textContent = "Turn on at least one unit.");
     store.set("tsName", name);
     const seed = Math.floor(Math.random() * 1e9), qs = T.buildTest(us, per, seed);
-    startSolo({ name, units: us, per, timed, seed, qs, ans: {}, flags: {}, i: 0, started: Date.now(), endsAt: timed ? Date.now() + qs.length * SEC_PER_Q * 1000 : null }, false);
+    startSolo({ name, units: us, per, timed, seed, qs, ans: {}, flags: {}, help: {}, i: 0, started: Date.now(), endsAt: timed ? Date.now() + qs.length * SEC_PER_Q * 1000 : null }, false);
   };
 }
 function startSolo(s, resumed) {
@@ -256,12 +264,12 @@ function finishSolo() {
   stopTick();
   const t = TEST, used = Math.round((Date.now() - t.started) / 1000);
   store.del("tsSolo");
-  const r = { name: t.name, qs: t.qs, ans: t.ans, used }, s = scoreTest(t.qs, t.ans);
+  const r = { name: t.name, qs: t.qs, ans: t.ans, used, help: t.help || {} }, s = scoreTest(t.qs, t.ans);
   const hist = store.get("tsHistory") || []; hist.unshift({ at: Date.now(), units: t.units, right: s.right, n: s.n }); store.set("tsHistory", hist.slice(0, 20));
   const weak = Object.entries(s.by).filter(([, v]) => pctOf(v.r, v.n) < 80).map(([u]) => u);
   resultsScreen(r, { label: "Practice test", buttons: `<button class="btn main" id="again">Retake with new numbers</button>${weak.length && weak.length < Object.keys(s.by).length ? `<button class="btn" id="weak">Retake just my weak units</button>` : ""}<button class="btn" id="new">New settings</button>`,
     wire: () => {
-      const re = us => { const seed = Math.floor(Math.random() * 1e9), qs = T.buildTest(us, t.per, seed); startSolo({ name: t.name, units: us, per: t.per, timed: t.timed, seed, qs, ans: {}, flags: {}, i: 0, started: Date.now(), endsAt: t.timed ? Date.now() + qs.length * SEC_PER_Q * 1000 : null }, false); };
+      const re = us => { const seed = Math.floor(Math.random() * 1e9), qs = T.buildTest(us, t.per, seed); startSolo({ name: t.name, units: us, per: t.per, timed: t.timed, seed, qs, ans: {}, flags: {}, help: {}, i: 0, started: Date.now(), endsAt: t.timed ? Date.now() + qs.length * SEC_PER_Q * 1000 : null }, false); };
       $("#again").onclick = () => re(t.units); if ($("#weak")) $("#weak").onclick = () => re(weak); $("#new").onclick = soloSetup; } });
 }
 
@@ -322,7 +330,7 @@ async function joinForm() {
 }
 async function enterLive(N, code, name, pid, g) {
   const mine = (await N.get(`games/${code}/players/${pid}`)) || { a: {} };
-  ME = { N, code, name, pid, meta: g, st: g.state || { phase: "lobby" }, done: !!mine.done, ans: Object.fromEntries(Object.entries(mine.a || {}).map(([k, v]) => [+k, v])) };
+  ME = { N, code, name, pid, meta: g, st: g.state || { phase: "lobby" }, done: !!mine.done, help: mine.help || {}, ans: Object.fromEntries(Object.entries(mine.a || {}).map(([k, v]) => [+k, v])) };
   ME.off = N.on(`games/${code}/state`, st => { if (!st) return liveGone(); ME.st = st; liveRender(); });
 }
 function liveGone() { stopTick(); if (ME && ME.off) ME.off(); ME = null; store.del(SKEY); view.innerHTML = `<div class="panel"><h2>This class test has closed</h2><button class="btn main" id="bk">OK</button></div>`; $("#bk").onclick = home; }
@@ -333,7 +341,7 @@ function liveRender() {
   if (st.phase === "test" && !M.done) {
     if (!TEST || TEST.mode !== "live") {
       const qs = buildFromMeta(M.meta);
-      TEST = { mode: "live", name: M.name, qs, ans: M.ans, flags: {}, i: 0, endsAt: st.endsAt || null,
+      TEST = { mode: "live", name: M.name, qs, ans: M.ans, flags: {}, help: M.help || {}, notesOn: M.meta.notes !== false, i: 0, endsAt: st.endsAt || null,
         onAnswer: () => { clearTimeout(SAVE_T); SAVE_T = setTimeout(pushAnswers, 400); },
         onSubmit: () => turnInLive() };
       testScreen(); startClock();
@@ -345,20 +353,20 @@ function liveRender() {
     stopTick();
     if (!M.done && TEST) { turnInLive(true); return; }
     const qs = TEST ? TEST.qs : buildFromMeta(M.meta);
-    resultsScreen({ name: M.name, qs, ans: M.ans }, { label: "Class test " + M.code, buttons: `<button class="btn" id="hm">Done</button>`, wire: () => $("#hm").onclick = () => { if (M.off) M.off(); ME = null; store.del(SKEY); home(); } });
+    resultsScreen({ name: M.name, qs, ans: M.ans, help: TEST ? TEST.help : M.help, notesOn: M.meta.notes !== false }, { label: "Class test " + M.code, buttons: `<button class="btn" id="hm">Done</button>`, wire: () => $("#hm").onclick = () => { if (M.off) M.off(); ME = null; store.del(SKEY); home(); } });
   }
 }
 async function pushAnswers() {
   const M = ME; if (!M || !TEST) return;
   const s = scoreTest(TEST.qs, TEST.ans);
-  try { await M.N.update(`games/${M.code}/players/${M.pid}`, { a: TEST.ans, n: Object.keys(TEST.ans).length }); } catch (e) {}
+  try { await M.N.update(`games/${M.code}/players/${M.pid}`, { a: TEST.ans, n: Object.keys(TEST.ans).length, help: TEST.help || {} }); } catch (e) {}
   return s;
 }
 async function turnInLive(forced) {
   const M = ME; if (!M) return; stopTick();
   M.ans = TEST.ans;
   const s = scoreTest(TEST.qs, TEST.ans), by = {}; Object.entries(s.by).forEach(([u, v]) => (by[u] = [v.r, v.n]));
-  try { await M.N.update(`games/${M.code}/players/${M.pid}`, { a: TEST.ans, n: Object.keys(TEST.ans).length, done: true, right: s.right, of: s.n, by, at: Date.now() }); } catch (e) {}
+  try { await M.N.update(`games/${M.code}/players/${M.pid}`, { a: TEST.ans, n: Object.keys(TEST.ans).length, help: TEST.help || {}, done: true, right: s.right, of: s.n, by, at: Date.now() }); } catch (e) {}
   M.done = true; liveRender();
 }
 
@@ -377,6 +385,7 @@ async function teacherHome() {
       <h3>Units</h3><div class="seg" id="hu">${T.UNITS.map(u => `<button data-k="${u.id}" aria-pressed="${SWITCH[u.id] !== false}">${esc(u.short)}</button>`).join("")}</div>
       <h3>Length</h3><div class="seg" id="hl"><button data-v="5">5 per unit</button><button data-v="10" aria-pressed="true">10 per unit</button><button data-v="20">20 per unit</button><button data-v="99">Full length<small>every kind of question</small></button></div>
       <h3>Clock</h3><div class="seg" id="hc"><button data-v="0" aria-pressed="true">No clock<small>you end it</small></button><button data-v="1">Timed<small>1 min 15 sec per question</small></button></div>
+      <h3>Notes button</h3><div class="seg" id="hn"><button data-v="1" aria-pressed="true">On<small>students can open the facts and formulas for each question</small></button><button data-v="0">Off<small>closed-notes, like the real test</small></button></div>
       <p class="note" id="hcount"></p><div class="err" id="er"></div><button class="btn main" id="make">Create class test</button></div>`;
   view.querySelectorAll("#sw input").forEach(inp => inp.onchange = async () => {
     const units = {}; view.querySelectorAll("#sw input").forEach(x => (units[x.dataset.k] = x.checked));
@@ -385,18 +394,18 @@ async function teacherHome() {
       const lab = inp.closest("label").querySelector(".st"); lab.textContent = inp.checked ? "On" : "Off"; lab.style.color = inp.checked ? "var(--good)" : "var(--muted)"; }
     catch (e) { inp.checked = !inp.checked; $("#swst").textContent = /code/i.test(e.message) ? "Wrong teacher code." : "Couldn't save. Is the database connected?"; }
   });
-  const hu = new Set(onUnits()); let per = 10, timed = 0;
+  const hu = new Set(onUnits()); let per = 10, timed = 0, notes = 1;
   const count = () => { const n = [...hu].reduce((a, u) => a + Math.min(per, T.counts[u]), 0); $("#hcount").textContent = `${n} questions${timed ? `, ${Math.round(n * SEC_PER_Q / 60)} minutes` : ""}.`; };
   $("#hu").onclick = e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; hu.has(k) ? hu.delete(k) : hu.add(k); b.setAttribute("aria-pressed", hu.has(k)); count(); };
   const seg = (id, f) => $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; [...$(id).children].forEach(x => x.setAttribute("aria-pressed", x === b)); f(+b.dataset.v); count(); };
-  seg("#hl", v => per = v); seg("#hc", v => timed = v); count();
+  seg("#hl", v => per = v); seg("#hc", v => timed = v); seg("#hn", v => notes = v); count();
   $("#make").onclick = async () => {
     const units = T.UNITS.map(u => u.id).filter(id => hu.has(id)); if (!units.length) return ($("#er").textContent = "Pick at least one unit.");
     const N = await net(); if (!N) return ($("#er").textContent = "The live database isn't connected (Vercel → Storage → Upstash for Redis).");
     $("#make").disabled = true;
     try {
       let code; for (let i = 0; i < 20; i++) { code = String(Math.floor(1000 + Math.random() * 9000)); if (!(await N.get("games/" + code))) break; }
-      const seed = Math.floor(Math.random() * 1e9), meta = { created: Date.now(), game: GAME, units, per, timed, seed };
+      const seed = Math.floor(Math.random() * 1e9), meta = { created: Date.now(), game: GAME, units, per, timed, seed, notes: !!notes };
       await N.set("games/" + code, Object.assign({}, meta, { state: { phase: "lobby" } }));
       HOST = { N, code, meta, qs: buildFromMeta(meta), players: {}, st: { phase: "lobby" }, showNames: false };
       HOST.off = N.on(`games/${code}/players`, v => { HOST.players = v || {}; hostRender(); });
@@ -410,7 +419,7 @@ function hostRender() {
   const url = location.origin + "/test-sim?code=" + H.code, n = H.qs.length;
   if (H.st.phase === "lobby") {
     view.innerHTML = `<div class="panel"><div class="lobby"><div><p class="note" style="margin:0">Go to <b>${esc(location.host)}/test-sim</b> → Class test, and type</p><div class="joincode">${H.code}</div>
-      <p>${n} questions · ${H.meta.units.map(u => esc(UN[u].short)).join(", ")}${H.meta.timed ? ` · ${Math.round(n * SEC_PER_Q / 60)} minutes` : " · no clock"}</p></div><div class="qr" id="qr"></div></div>
+      <p>${n} questions · ${H.meta.units.map(u => esc(UN[u].short)).join(", ")}${H.meta.timed ? ` · ${Math.round(n * SEC_PER_Q / 60)} minutes` : " · no clock"} · notes ${H.meta.notes === false ? "off" : "on"}</p></div><div class="qr" id="qr"></div></div>
       <h3>${ps.length} joined</h3><div class="chips">${ps.map(p => `<span>${esc(p.name)}</span>`).join("") || `<span class="note">Waiting for students…</span>`}</div>
       <div class="row" style="margin-top:14px"><button class="btn main" id="start" ${ps.length ? "" : "disabled"}>Start the test</button><button class="btn" id="cancel">Cancel</button></div></div>`;
     import("/qr.js").then(m => { const q = document.getElementById("qr"); if (q) q.innerHTML = m.qrSVG(url, "#111"); }).catch(() => {});
@@ -436,19 +445,19 @@ function hostResults(ps) {
   const avg = tak.length ? Math.round(tak.reduce((s, p) => s + pctOf(score(p), qs.length), 0) / tak.length) : 0;
   const by = {}; qs.forEach((q, k) => { by[q.u] = by[q.u] || { r: 0, n: 0 }; tak.forEach(p => { by[q.u].n++; if (p.a[k] === q.a) by[q.u].r++; }); });
   const miss = per.slice().sort((a, b) => a.pct - b.pct).slice(0, 8);
-  const rows = tak.map(p => ({ name: p.name, s: score(p) })).sort((a, b) => b.s - a.s);
+  const rows = tak.map(p => ({ name: p.name, s: score(p), h: Object.keys(p.help || {}).length })).sort((a, b) => b.s - a.s);
   view.innerHTML = `<div class="panel"><h2>Class test ${H.code} · results</h2>
     <span class="stat">Class average<b>${avg}%</b></span><span class="stat">Took the test<b>${tak.length}</b></span><span class="stat">Questions<b>${qs.length}</b></span>
     <h3>By unit (whole class)</h3>${unitBars(by)}
     <div class="row noprint"><button class="btn" id="nm">${H.showNames ? "Hide" : "Show"} student scores</button><button class="btn" id="csv">Download scores (CSV)</button><button class="btn" id="pr">Print</button><button class="btn main" id="close">Close the test</button></div>
-    ${H.showNames ? `<table class="prog" style="margin-top:12px"><tr><th>Student</th><th>Score</th><th>%</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.s}/${qs.length}</td><td>${pctOf(r.s, qs.length)}% ${grade(pctOf(r.s, qs.length))}</td></tr>`).join("")}</table>` : ""}</div>
+    ${H.showNames ? `<table class="prog" style="margin-top:12px"><tr><th>Student</th><th>Score</th><th>%</th><th>Notes used</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.s}/${qs.length}</td><td>${pctOf(r.s, qs.length)}% ${grade(pctOf(r.s, qs.length))}</td><td>${r.h}</td></tr>`).join("")}</table>` : ""}</div>
     <div class="panel"><h2>Most missed: review these together</h2>${miss.map(m => `<div class="rv no"><div class="note">Question ${m.k + 1} · ${esc(UN[m.q.u].short)} · <b>${m.pct}% got it right</b></div>${m.q.setup ? `<div class="setup">${m.q.setup}</div>` : ""}<div class="q">${esc(m.q.p)}</div>
       <div class="a">Right answer: <b>${L[m.q.a]}. ${esc(m.q.o[m.q.a])}</b>${m.q.a === 4 ? ` (the value is ${esc(m.q.right)})` : ""}</div>${m.q.x ? `<div class="why">Why: ${esc(m.q.x)}</div>` : ""}</div>`).join("")}</div>`;
   $("#nm").onclick = () => { H.showNames = !H.showNames; hostRender(); };
   $("#pr").onclick = () => window.print();
-  $("#csv").onclick = () => { const head = ["Student", "Score", "Out of", "Percent", ...H.meta.units.map(u => UN[u].short + " %")];
+  $("#csv").onclick = () => { const head = ["Student", "Score", "Out of", "Percent", "Notes used", ...H.meta.units.map(u => UN[u].short + " %")];
     const lines = [head, ...tak.map(p => { const s = score(p), u = {}; qs.forEach((q, k) => { u[q.u] = u[q.u] || [0, 0]; u[q.u][1]++; if (p.a[k] === q.a) u[q.u][0]++; });
-      return [p.name, s, qs.length, pctOf(s, qs.length), ...H.meta.units.map(x => u[x] ? pctOf(u[x][0], u[x][1]) : "")]; })];
+      return [p.name, s, qs.length, pctOf(s, qs.length), Object.keys(p.help || {}).length, ...H.meta.units.map(x => u[x] ? pctOf(u[x][0], u[x][1]) : "")]; })];
     const blob = new Blob([lines.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `test-sim-${H.code}.csv`; a.click(); };
   $("#close").onclick = hostClose;
