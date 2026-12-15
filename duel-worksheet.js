@@ -13,7 +13,7 @@ const q$ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const P = new URLSearchParams(location.search), MATH = P.get("kind") === "math", CODE = P.get("code") || "";
 const V = window.VAULT, BYID = {}, RULE = {}, UNITOF = {};
-if (MATH) V.VAULTS.forEach(v => v.types.forEach(t => { BYID[t] = V.NAMES[t]; RULE[t] = v.formulas[t]; UNITOF[t] = v.unit }));
+if (MATH) V.VAULTS.forEach(v => v.types.forEach(t => { if (t === "fv" || t === "fee") return; BYID[t] = V.NAMES[t]; RULE[t] = v.formulas[t]; UNITOF[t] = v.unit })); // no exponent problems in the duels
 else window.CONCEPT_BANK.forEach(c => BYID[c.id] = c);
 const ids = (P.get("ids") || "").split(",").filter(id => BYID[id]).slice(0, 10);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };

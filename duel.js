@@ -35,7 +35,9 @@ const RULE = {}, UNITOF = {};
 if (MATH) { V = window.VAULT; V.VAULTS.forEach(v => v.types.forEach(t => { BYID[t] = V.NAMES[t]; RULE[t] = v.formulas[t]; UNITOF[t] = v.unit })) }
 else { CB = window.CONCEPT_BANK; CB.forEach(c => BYID[c.id] = c) }
 const UNITS = MATH ? V.VAULTS.map(v => [v.unit, v.topic]) : [];
-const typesFor = units => MATH ? V.VAULTS.filter(v => !units || !units.length || units.includes(v.unit)).flatMap(v => v.types) : [];
+// Problem types left out of the Math Duel: anything with exponents (future value, fee drag)
+const NO_DUEL = new Set(["fv", "fee"]);
+const typesFor = units => MATH ? V.VAULTS.filter(v => !units || !units.length || units.includes(v.unit)).flatMap(v => v.types).filter(t => !NO_DUEL.has(t)) : [];
 const QC = {};
 function rngQ(seed, i) { return L.rng((L.hashStr(seed + ":" + i)) >>> 0) }
 // the i-th question of a duel: identical on both iPads (same seed, same i)
@@ -448,7 +450,7 @@ const SKEY = GAME + "SetFI";
 let SET = { rounds: 5, secs: MATH ? 180 : 90, skills: MATH ? UNITS.map(u => u[0]) : [], ...L.store.get(SKEY, {}) };
 if (!SECS.includes(SET.secs)) SET.secs = SECS[1];
 const blurb = MATH
-  ? `<p style="font-size:1.1em"><b>Math Duel</b>. Everyone joins on their own iPad with their name. Round 1 pairs are random; after that <b>winners play winners and losers play losers</b>. Both students in a duel get the <b>same problems in the same order</b>: the calculations from the Final Exam Review Guide (P/E, yields, compounding, EPS, IPO value, bond ratios and fair yield, futures, options, swaps, CDS, trailing stops and more), with fresh numbers every duel. Students <b>type the number</b>. Calculators out.</p>
+  ? `<p style="font-size:1.1em"><b>Math Duel</b>. Everyone joins on their own iPad with their name. Round 1 pairs are random; after that <b>winners play winners and losers play losers</b>. Both students in a duel get the <b>same problems in the same order</b>: the calculations from the Final Exam Review Guide (P/E, yields, Rule of 72, EPS, IPO value, bond ratios and fair yield, futures, options, swaps, CDS, trailing stops and more), with fresh numbers every duel. Students <b>type the number</b>. Calculators out.</p>
      <p style="font-size:1.1em"><b>+1 right, −1 wrong.</b> A miss shows the answer and the worked steps, and the iPad <b>won't move on for 12 to 20 seconds</b> (longer work holds longer), then the student taps <b>Got it</b>. Higher score wins; a tie goes to fewer misses. The board only shows the <b>top third</b> of the standings.</p>`
   : `<p style="font-size:1.1em"><b>Concept Duel</b>. Everyone joins on their own iPad with their name. Round 1 pairs are random; after that <b>winners play winners and losers play losers</b>. Both students in a duel get the <b>same questions in the same order</b>: ${CB.length} concept questions from the Final Exam Review Guide (Units 1, 2, 4, 5 and 7). No calculations.</p>
      <p style="font-size:1.1em"><b>+1 right, −1 wrong.</b> A miss shows the right answer and why, and the iPad <b>won't move on for 8 to 15 seconds</b> (longer explanations hold longer), then the student taps <b>Got it</b>. Higher score wins; a tie goes to fewer misses. The board only shows the <b>top third</b> of the standings.</p>`;

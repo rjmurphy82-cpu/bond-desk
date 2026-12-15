@@ -25,7 +25,7 @@ function beep(f, d) { try { const c = beep.c || (beep.c = new (window.AudioConte
 
 /* ---------- the bank ---------- */
 const V = window.VAULT, BYID = {}, RULE = {}, UNITOF = {};
-if (MATH) V.VAULTS.forEach(v => v.types.forEach(t => { BYID[t] = V.NAMES[t]; RULE[t] = v.formulas[t]; UNITOF[t] = v.unit }));
+if (MATH) V.VAULTS.forEach(v => v.types.forEach(t => { if (t === "fv" || t === "fee") return; BYID[t] = V.NAMES[t]; RULE[t] = v.formulas[t]; UNITOF[t] = v.unit })); // no exponent problems in the duels
 else window.CONCEPT_BANK.forEach(c => BYID[c.id] = c);
 const label = id => MATH ? `Unit ${UNITOF[id]} · ${BYID[id]}` : BYID[id].tag;
 function makeQ(id) {
