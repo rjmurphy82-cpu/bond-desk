@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>My 10 Most Missed | District 214 Finance &amp; Investing</title>
+<meta name="description" content="Final exam review: practice the 10 questions you missed most in Math Duel or Concept Duel.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/duel.css">
+</head>
+<body>
+<div class="top"><a href="/" style="display:flex"><img src="/logo-214.png" alt="District 214" style="height:30px;border-radius:4px"></a><div class="t" id="ttl">My 10 <span>Most Missed</span></div></div>
+<div class="wrap" id="app"></div>
+<script>
+// load the right bank for ?kind=, then the review
+(function () {
+  const math = new URLSearchParams(location.search).get("kind") === "math";
+  const srcs = math ? ["/vault-gen.js", "/calc.js", "/duel-review.js"] : ["/final-bank.js", "/duel-concepts.js", "/duel-review.js"];
+  (function load(i) { if (i >= srcs.length) return; const s = document.createElement("script"); s.src = srcs[i]; s.onload = () => load(i + 1); document.body.appendChild(s) })(0);
+})();
+</script>
+</body>
+</html>

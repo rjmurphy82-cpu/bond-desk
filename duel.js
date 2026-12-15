@@ -89,15 +89,21 @@ function missCard(id) {
   const c = BYID[id]; if (!c) return "";
   return `<div class="card12" style="margin-top:8px;border-left:6px solid var(--red)"><b>${esc(c.q)}</b><div><b style="color:var(--red)">${esc(c.o[0])}.</b> ${esc(c.why)}</div></div>`;
 }
+/* ---------- personal review: the student's 10 most-missed, saved on this iPad for /duel-review ---------- */
+function saveReview(st, ctx) {
+  L.store.set("duelReview:" + KIND, { kind: KIND, name: ctx.me.name, code: ctx.me.code, t: Date.now(), miss: ctx.rec.miss || {}, att: ctx.rec.att || {}, classMiss: st.classMiss || [] });
+}
+const reviewBtn = () => `<div class="panel center"><h3 style="font-size:1.4em">Your 10 most missed</h3><p style="font-size:1.1em;margin:6px 0 12px">Practice the ${MATH ? "problems" : "questions"} you missed most in today's duels, on your own. It's saved on this iPad, so you can come back to it tonight.</p><a class="btn" href="/duel-review?kind=${KIND}" style="display:inline-block;text-decoration:none;font-size:1.25em">Practice my 10 most missed ▶</a></div>`;
 function playerRender(st, ctx) {
   CTX = ctx; const pid = ctx.me.pid, out = (st.out || []).includes(pid);
   const m = ["match", "duel", "result"].includes(st.phase) ? myMatch(st, pid) : null;
   watchOpp(st.phase === "duel" && m ? m.opp : null);
   if (st.phase === "duel" && m && !out) return duelView(st, m, ctx);
   stopDuel();
+  if (st.phase === "report" || st.phase === "end") saveReview(st, ctx);
   if (st.phase === "report") { const ms = Object.entries(ctx.rec.miss || {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id).filter(id => BYID[id]);
-    return show("report" + ms.length, `<div class="panel center"><h1 style="font-size:2.2em">Eyes on the board</h1><p style="font-size:1.2em">Your teacher is showing what the class missed most.</p></div>${ms.length ? `<div class="panel"><h3 style="font-size:1.3em">${MATH ? "Your skills to review" : "Your questions to review"}</h3>${ms.map(missCard).join("")}</div>` : ""}`) }
-  if (st.phase === "end") { const me = table(st)[pid]; return show("end", `<div class="panel center"><h1 style="font-size:2.4em">That's the last duel!</h1><p class="osw" style="font-size:2em;margin:12px 0">You went ${recOf(me)}</p><p style="font-size:1.2em">Total score: ${fmtS(me ? me.c : 0)}</p><p class="muted" style="font-size:1.1em">Eyes on the board for the top of the standings.</p></div>`) }
+    return show("report" + ms.length, `<div class="panel center"><h1 style="font-size:2.2em">Eyes on the board</h1><p style="font-size:1.2em">Your teacher is showing what the class missed most.</p></div>${reviewBtn()}${ms.length ? `<div class="panel"><h3 style="font-size:1.3em">${MATH ? "Your skills to review" : "Your questions to review"}</h3>${ms.map(missCard).join("")}</div>` : ""}`) }
+  if (st.phase === "end") { const me = table(st)[pid]; return show("end", `<div class="panel center"><h1 style="font-size:2.4em">That's the last duel!</h1><p class="osw" style="font-size:2em;margin:12px 0">You went ${recOf(me)}</p><p style="font-size:1.2em">Total score: ${fmtS(me ? me.c : 0)}</p><p class="muted" style="font-size:1.1em">Eyes on the board for the top of the standings.</p></div>${reviewBtn()}`) }
   if (out) return show("out", `<div class="panel center"><h1 style="font-size:2em">Sitting out</h1><p style="font-size:1.15em">Your teacher has you sitting out for now.</p></div>`);
   if (st.phase === "lobby" || !m) return show("wait" + st.phase + (st.round || 0), `<div class="panel center"><h1 style="font-size:2.2em">You're in, ${esc(ctx.me.name)}!</h1><p style="font-size:1.2em">${st.phase === "lobby" ? "Waiting for your teacher to pair the first round." : "You'll be paired in the next round."}</p><p class="muted">One on one. Same questions for both of you. ${howTo} A miss shows you how to do it, and you can't move on until you've had time to read it.</p></div>`);
   if (st.phase === "match") { const house = m.opp === "HOUSE"; return show("match" + st.round + ":" + m.opp, `<div class="panel center"><div class="osw muted" style="font-size:1.2em;letter-spacing:.1em">ROUND ${st.round} OF ${st.rounds} &nbsp;·&nbsp; TABLE ${m.t}</div>
@@ -375,12 +381,14 @@ function hostResult() {
      <div class="row"><button class="btn sec" id="stand">Top third</button><button class="btn sec" id="qrb">Join QR</button><button class="btn sec" id="all" title="Every student's record, for your gradebook. Downloads a file; nothing shows on the board.">Download all records</button>${last ? "" : `<button class="btn sec" id="end">End game now</button>`}</div></div></div>`;
   if ($("#nx")) $("#nx").onclick = () => pairRound(st.round + 1);
   if ($("#more")) $("#more").onclick = () => { H.state.rounds = st.round + 1; pairRound(st.round + 1) };
-  if ($("#fin")) $("#fin").onclick = () => L.setState({ phase: "report" });
+  if ($("#fin")) $("#fin").onclick = () => L.setState({ phase: "report", classMiss: classTop(10) });
   if ($("#end")) $("#end").onclick = () => L.endNow();
   $("#stand").onclick = standings; $("#qrb").onclick = L.showJoinQR; $("#all").onclick = downloadAll;
 }
 
 /* ---------- most-missed report (every student, every round) ---------- */
+// the class's most-missed ids (questions, or skills for math), most missed first
+function classTop(n) { return stats().filter(x => x.att > 0 && x.miss > 0).sort((a, b) => b.miss / b.att - a.miss / a.att || b.miss - a.miss).slice(0, n).map(x => x.id) }
 function stats() {
   const S = {}; Object.keys(BYID).forEach(id => S[id] = { id, att: 0, miss: 0, who: 0 });
   Object.values(H.recs || {}).forEach(r => { if (!r || !r.pid) return; Object.entries(r.att || {}).forEach(([id, n]) => { if (S[id]) S[id].att += n }); Object.entries(r.miss || {}).forEach(([id, n]) => { if (S[id] && n) { S[id].miss += n; S[id].who++ } }) });
@@ -419,8 +427,11 @@ function hostReport() {
      <p style="font-size:1.15em;margin:4px 0 10px">Across every duel: <b>${tot.toLocaleString()}</b> ${MATH ? "problems" : "questions"} answered, <b>${tot ? Math.round((tot - wrong) / tot * 100) : 0}%</b> right.</p>${left}</div>
     <div>${groups}${right ? `<div class="panel">${right}</div>` : ""}
      <div class="acts"><button class="btn" id="aw" style="flex:1;font-size:1.3em">On to the awards ▶</button></div>
+     <div class="acts"><button class="btn sec" id="ws" style="flex:1;font-size:1.15em">🖨 Class worksheet: our ${Math.min(10, classTop(10).length)} most missed</button></div>
      <div class="row"><button class="btn sec" id="csv2">Download ${MATH ? "skill" : "question"} report</button><button class="btn sec" id="all">Download all records</button><button class="btn sec" id="bk">Back to results</button></div></div></div>`;
   $("#aw").onclick = () => L.setState({ phase: "end" });
+  $("#ws").onclick = () => { const ids = classTop(10); if (!ids.length) return alert("Nobody has missed anything yet."); window.open(`/teacher/duel-worksheet?kind=${KIND}&code=${H.code}&ids=${ids.join(",")}`, "_blank") };
+  if (!(H.state.classMiss || []).length && classTop(10).length) L.setState({ classMiss: classTop(10) });
   $("#bk").onclick = () => L.setState({ phase: "result" });
   $("#all").onclick = downloadAll;
   $("#csv2").onclick = () => {

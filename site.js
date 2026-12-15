@@ -9,6 +9,8 @@
     { href: "/bid-answer", ch: "$", label: "Bid & Answer (class)", page: "bid-answer" },
     { href: "/duel-math", ch: "#", label: "Math Duel (class)", page: "duel-math" },
     { href: "/duel-concept", ch: "★", label: "Concept Duel (class)", page: "duel-concept" },
+    { href: "/duel-review?kind=concept", ch: "↻", label: "My 10 Most Missed: concepts", page: "duel-review-c" },
+    { href: "/duel-review?kind=math", ch: "↻", label: "My 10 Most Missed: math", page: "duel-review-m" },
     { group: "Current Events" },
     { href: "/ipo-live", ch: "★", label: "IPO Live: Anthropic & Nvidia", page: "ipo-live" },
     { group: "Unit 7: Investment Theory" },

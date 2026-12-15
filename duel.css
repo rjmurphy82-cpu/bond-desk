@@ -246,3 +246,12 @@ button.kt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .mans .u.sf{font-size:1.3em;white-space:nowrap}
 .fb ol.steps{margin:4px 0 0;padding-left:1.3em}
 .fb ol.steps li{margin:2px 0}
+/* My 10 Most Missed */
+.rvlist{display:grid;gap:8px;margin-top:12px}
+.rvlist>div{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border-radius:10px;padding:8px 12px}
+.rvlist .n{flex:none;display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--red);color:#fff;font-family:var(--display)}
+.rvlist small{color:var(--mu)}
+.rvbar{display:flex;align-items:center;gap:6px;margin:6px 0}
+.rvbar i{flex:1;height:14px;border-radius:7px;background:#ddd}
+.rvbar i.ok{background:var(--ok)}.rvbar i.now{background:var(--ink)}
+.rvbar span{flex:none;margin-left:8px;font-family:var(--display);font-size:1.2em}
